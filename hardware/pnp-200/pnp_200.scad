@@ -168,6 +168,20 @@ PASTE_MOTOR_L = 34;
 PASTE_SCREW = [8, 200];               // diameter, length
 PASTE_LEVEL = 0.6;                    // share of the barrel still full (model only)
 
+// ---------------------------------------------------------------- control boxes and E-stop
+// Two sloped boxes on the table beside the machine (see README, "Control boxes").
+// Left: SOLDER SPEED and ROTATE encoders, RELEASE button, Z stick.
+// Right: SOLDER, Z-SET and PICK buttons, XY stick. The E-stop sits on the front of the base.
+CB_W = 220; CB_D = 110;               // box width X, depth Y
+CB_H0 = 40; CB_H1 = 70;               // front and back height
+CB_X = [-380, 400]; CB_Y = -195;      // box centres
+CB_CTRL_X = [-80, -30, 20, 72];       // controls along the lid
+CB_CTRL_V = 12;                       // set back from the lid centre, labels in front
+CB_SLOPE = atan2(CB_H1 - CB_H0, CB_D);
+CB_LID = norm([CB_D, CB_H1 - CB_H0]);
+ESTOP_BOX = [64, 52, 64];             // yellow enclosure X, Y, Z
+ESTOP_D = 40;                         // mushroom head
+
 // ---------------------------------------------------------------- colours
 C_ALU    = [0.78, 0.80, 0.83];
 C_PLATE  = [0.30, 0.33, 0.37];
@@ -190,6 +204,13 @@ C_STEEL  = [0.78, 0.79, 0.80];
 C_POM    = [0.10, 0.10, 0.11];
 C_ZINC   = [0.66, 0.67, 0.69];
 C_JUKI   = [0.15, 0.55, 0.32];
+C_BOX    = [0.19, 0.21, 0.24];
+C_FACE   = [0.77, 0.79, 0.82];
+C_INK    = [0.11, 0.14, 0.16];
+C_RING_ON  = [1.00, 0.17, 0.10];
+C_RING_OFF = [0.35, 0.08, 0.06];
+C_ESTOP_Y  = [0.94, 0.76, 0.10];
+C_ESTOP_R  = [0.78, 0.11, 0.09];
 
 // ---------------------------------------------------------------- pose
 function pose() = animate ? [
@@ -207,6 +228,8 @@ assert(Z_TIP_SAFE - Z_TRAVEL < Z_PCB_TOP, "Z travel does not reach the board");
 assert(MAIN_FRONT - SK8[2] > ZC_FRONT + ZC_T, "SK8 support reaches into the Z plate");
 assert(SCREW_Y - KP08[2] + KP08[3] > ZC_FRONT + ZC_T, "KP08 reaches into the Z plate");
 assert(MAIN_Z[0] > Z_TAPE_TOP + 5, "carriage plate too close to the bed");
+assert(CB_X[0] + CB_W/2 < -FRAME_W/2 && CB_X[1] - CB_W/2 > FRAME_W/2, "a control box overlaps the frame");
+assert(CB_CTRL_X[0] - 15 > -CB_W/2 + 3 && CB_CTRL_X[3] + 15 < CB_W/2 - 3, "controls overhang the lid");
 
 // =================================================================== helpers
 module box(p0, p1) translate(p0) cube([p1[0]-p0[0], p1[1]-p0[1], p1[2]-p0[2]]);
@@ -609,9 +632,81 @@ function hose_points(xn, ztop) = [
   [xn + (292 - xn)*0.45, 10, 420], [292, BEAM_Y - 20, 355], [292, BEAM_Y - 8, 262],
   [276, PUMP_IN[1] - 1, 228], PUMP_IN + [0, 0, 6], PUMP_IN
 ];
-module hose(P, d=4) {
-  S = cr_path(P);
-  color(C_HOSE) for (i=[0:len(S)-2]) hull() { translate(S[i]) sphere(d=d, $fn=8); translate(S[i+1]) sphere(d=d, $fn=8); }
+module hose(P, d=4, col=C_HOSE, zmin=-1e9) {
+  S = [for (q = cr_path(P)) [q[0], q[1], max(q[2], zmin)]];
+  color(col) for (i=[0:len(S)-2]) hull() { translate(S[i]) sphere(d=d, $fn=8); translate(S[i+1]) sphere(d=d, $fn=8); }
+}
+
+// =================================================================== control boxes and E-stop
+// Lid frame: origin at the middle of the sloped top, z out of the lid, +y up the slope.
+module cb_button(x, lit) translate([x, CB_CTRL_V, 0]) {
+  color(C_STEEL) translate([0, 0, 1]) cylinder(d1=22, d2=20.5, h=2.4, $fn=40);   // bezel
+  color(lit ? C_RING_ON : C_RING_OFF) translate([0, 0, 3]) difference() {        // LED ring
+    cylinder(d=18, h=0.5, $fn=40);
+    translate([0, 0, -1]) cylinder(d=15.6, h=2.5, $fn=40);
+  }
+  color(C_STEEL) translate([0, 0, 2.6]) cylinder(d=15, h=1, $fn=40);             // cap
+}
+module cb_knob(x, angle) translate([x, CB_CTRL_V, 0]) {
+  color(C_STEEL) translate([0, 0, 1]) cylinder(d=12, h=1.2, $fn=6);              // bushing nut
+  translate([0, 0, 2.2]) rotate([0, 0, angle]) {
+    color(C_CAP) cylinder(d1=15, d2=14, h=15, $fn=18);
+    color(C_WHITE) box([-0.5, 1.5, 15], [0.5, 6.5, 15.3]);                       // pointer line
+  }
+}
+module cb_stick(x) translate([x, CB_CTRL_V, 0]) {
+  color(C_RUBBER) translate([0, 0, 1]) difference() { cylinder(d=30, h=1.2, $fn=40); translate([0, 0, -1]) cylinder(d=22, h=3.2, $fn=40); }
+  translate([0, 0, -3]) {                                                        // gimbal centre under the lid
+    color(C_CAP) intersection() { sphere(r=11, $fn=24); translate([-12, -12, 0]) cube([24, 24, 12]); }
+    color(C_CAP) cylinder(d=5, h=16, $fn=16);
+    color(C_RUBBER) translate([0, 0, 15]) cylinder(d1=24, d2=26, h=6, $fn=32);   // thumb cap
+  }
+}
+// items: [kind, name, line 1, line 2, arg]; kind 0 button (arg = lit), 1 knob (arg = angle), 2 stick
+module control_box(cx, items, title) translate([cx, CB_Y, 0]) {
+  color(C_BOX) rotate([90, 0, 90]) linear_extrude(CB_W, center=true)
+    polygon([[-CB_D/2, 0], [CB_D/2, 0], [CB_D/2, CB_H1], [-CB_D/2, CB_H0]]);
+  translate([0, 0, (CB_H0 + CB_H1)/2]) rotate([CB_SLOPE, 0, 0]) {
+    color(C_FACE) translate([0, 0, 0.5]) cube([CB_W - 6, CB_LID - 6, 1], center=true);
+    color(C_INK) translate([0, 0, 1]) linear_extrude(0.2) {
+      for (k=[0:len(items)-1]) let(it = items[k], x = CB_CTRL_X[k]) {
+        translate([x, CB_CTRL_V - 25]) text(it[1], size=3.2, font="Liberation Mono:style=Bold", halign="center", valign="center");
+        translate([x, CB_CTRL_V - 31.5]) text(it[2], size=2.3, font="Liberation Mono", halign="center", valign="center");
+        translate([x, CB_CTRL_V - 36.5]) text(it[3], size=2.3, font="Liberation Mono", halign="center", valign="center");
+      }
+      translate([-CB_W/2 + 10, CB_LID/2 - 11]) text(title, size=2.3, font="Liberation Mono:style=Bold", valign="center");
+    }
+    for (k=[0:len(items)-1]) let(it = items[k], x = CB_CTRL_X[k]) {
+      if (it[0] == 0) cb_button(x, it[4]);
+      if (it[0] == 1) cb_knob(x, it[4]);
+      if (it[0] == 2) cb_stick(x);
+    }
+  }
+  // lead (USB and the 24 V pair) along the table into the side of the base
+  s = sign(cx);
+  yb = CB_D/2;
+  hose([[0, yb, 22], [0, yb + 22, 4], [-s*70, yb + 45, 3],
+        [s*(FRAME_W/2 + 14) - cx, 90, 12], [s*FRAME_W/2 - cx, 95, 28]], d=5, col=C_BELT, zmin=2.5);
+}
+module control_boxes() {
+  control_box(CB_X[0], [
+    [1, "SOLDER SPEED", "turn: rate", "press: dots", -40],
+    [1, "ROTATE", "1° per click", "press: +90°", 25],
+    [0, "RELEASE", "lower, vacuum", "off, lift", false],
+    [2, "Z", "up / down", "press: safe Z"]
+  ], "PnP-200 · LEFT");
+  control_box(CB_X[1], [
+    [0, "SOLDER", "hold to", "dispense", false],
+    [0, "Z-SET", "press: store", "work height", true],
+    [0, "PICK", "lower, vacuum", "on, lift", false],
+    [2, "XY", "jog", "press: fine"]
+  ], "PnP-200 · RIGHT");
+}
+// E-stop in a yellow enclosure on the front of the base; it opens the motor 24 V
+module estop() translate([0, -FRAME_D/2 - ESTOP_BOX[1]/2, FOOT_H]) {
+  color(C_ESTOP_Y) box([-ESTOP_BOX[0]/2, -ESTOP_BOX[1]/2, 0], [ESTOP_BOX[0]/2, ESTOP_BOX[1]/2, ESTOP_BOX[2]]);
+  color(C_CAP) translate([0, 0, ESTOP_BOX[2]]) cylinder(d=30, h=6, $fn=32);
+  color(C_ESTOP_R) translate([0, 0, ESTOP_BOX[2] + 6]) cylinder(d1=ESTOP_D, d2=ESTOP_D - 4, h=9, $fn=40);
 }
 
 // =================================================================== assembly
@@ -627,6 +722,8 @@ module pnp_200(p) {
   y_axis_fixed();
   gantry_fixed();
   stations();
+  control_boxes();
+  estop();
   translate([0, yb, 0]) bed(show_parts_on_board);
   translate([xc, 0, 0]) x_carriage(p[2], p[3], p[4]);
   hose(hose_points(xc + TOOL_DX, Z_TIP_SAFE - p[2] + NOZ_TOP));
@@ -638,6 +735,7 @@ echo(str("PnP-200 pose X=", P[0], " Y=", P[1], " Z1=", P[2], " Z2=", P[3], " C="
 echo(str("Frame ", FRAME_W, " x ", FRAME_D, " mm (", 2*(X_PULLEY_X+26), " mm wide over the X drive, ", POST_X+49, " mm to the pump side), top of Z motors at ", MAIN_Z[1]+4+Z_MOTOR_L, " mm"));
 echo(str("Z stack: KP08 at ", KP08_BOT_Z, " and ", KP08_TOP_Z, ", SK8 at ", SK8_BOT_Z, " and ", SK8_TOP_Z, ", T8 screw ", SCREW_Z[1]-SCREW_Z[0], " mm, rod ", ROD_Z[1]-ROD_Z[0], " mm, nut spacer ", NUT_SPACER, " mm"));
 echo(str("Bed ", BED_W, " x ", BED_D, " mm, board fixture ", PCB_W, " x ", PCB_D, " mm"));
+echo(str("Control boxes ", CB_W, " x ", CB_D, " mm, lid slope ", CB_SLOPE, " deg, ", -FRAME_W/2 - (CB_X[0] + CB_W/2), " and ", CB_X[1] - CB_W/2 - FRAME_W/2, " mm from the frame; ", CB_X[1] - CB_X[0] + CB_W, " mm wide over both boxes"));
 echo(str("X/Y: 0.9 deg motor, GT2 20T = ", 20*2, " mm/rev: ", 20*2/400, " mm per full step, ", 400*16/(20*2), " microsteps/mm at 1/16"));
 echo(str("Z: 0.9 deg motor, Tr8 lead ", T8_LEAD, " mm: ", T8_LEAD/400, " mm per full step, ", 400*16/T8_LEAD, " microsteps/mm at 1/16"));
 pnp_200(P);

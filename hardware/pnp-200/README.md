@@ -32,8 +32,8 @@ The layout follows the hand sketch (front and top views) and the photographed pa
 |---|---|
 | `pnp_200.scad` | Parametric OpenSCAD assembly. This is the source model. Pose sliders are in the Customizer, and `animate = true` runs a motion loop under View › Animate. |
 | `viewer.html` | Interactive three.js viewer. You can jog each axis, run the demo cycle (fiducials, paste, pick, bottom-vision check, place), and show travel and overall dimensions. |
-| `pnp_200.stl` | The whole assembly exported from OpenSCAD: binary STL, mm, Z up, pose X 115 / Y 100. GitHub shows it in its 3D viewer. |
-| `pnp_200.glb` | A colour glTF export from the viewer with the demo board populated. It is Y-up, as the glTF format requires. |
+| `pnp_200.stl` | The whole assembly exported from OpenSCAD, with the control boxes and E-stop: binary STL, mm, Z up, pose X 115 / Y 100. GitHub shows it in its 3D viewer. |
+| `pnp_200.glb` | A colour glTF export from the viewer with the demo board populated and the panel labels as textures. It is Y-up, as the glTF format requires. |
 | `firmware/scale_axis/` | Arduino firmware for an optional closed-loop X or Y axis with a glass scale (see [Glass scales](#glass-scales-optional)). |
 
 The viewer and the SCAD file share the same parameter names and values. Both exports have the same bounding box to within 0.2 mm (the difference is in how each tool draws the curved hose).
@@ -361,6 +361,48 @@ A 5 µm glass DRO scale on X and Y lets each axis measure where the carriage rea
 | 1 | 24 V supply, 5 A or more; add your vacuum pump's draw |
 | Optional, per head | Second rod, 2 × SK8 and 1 × SCS8UU, or an MGN9/MGN12 rail instead. See "Things to fix for accuracy". |
 
+## Control boxes
+
+Two sloped boxes sit on the table, one each side of the machine, for manual work. Each is 220 × 110 mm, 40 mm high at the front and 70 mm at the back (a 15° lid). In the model they stand 40 mm (left) and 60 mm (right) clear of the frame. The whole setup is 1000 mm wide over both boxes.
+
+| Box | Controls, left to right |
+|---|---|
+| Left | SOLDER SPEED encoder, ROTATE encoder, RELEASE button, Z stick |
+| Right | SOLDER, Z-SET and PICK buttons, XY stick |
+
+**What each control does**
+
+- **SOLDER SPEED:** turn to set the paste rate (10 steps). Press to switch between hold-to-dispense and one fixed dot per SOLDER press.
+- **ROTATE:** 1° per click, 20 clicks per turn. Press for +90°.
+- **Z stick:** jogs Z, slowly near the centre. Press to go to safe Z.
+- **XY stick:** jogs X and Y, slowly near the centre. Press to toggle fine mode (×0.1).
+- **SOLDER:** hold to dispense. A short suck-back on release stops the drip.
+- **Z-SET:** jog the nozzle to the surface, then press to store the work height. Hold for 2 s to clear it.
+- **PICK and RELEASE:** lower to the work height, switch the vacuum on (PICK) or off (RELEASE), and lift.
+
+**Ring lights**
+
+- PICK is lit while a part is held.
+- SOLDER is lit while dispensing.
+- Z-SET is lit while a height is stored.
+- RELEASE flashes after a part is let go.
+
+The viewer lights the rings from the demo cycle and leans the sticks with the motion.
+
+**Parts.**
+- **Encoders:** DFRobot EC11 (SEN0235), 20 pulses per turn, with a push switch.
+- **Joysticks:** HW-504, two 10 kΩ pots and a push switch.
+- **Buttons:** TRU COMPONENTS LAS1-AGQ-11E/R/24V, momentary, with a red 24 V ring.
+
+**Electronics.** Each box has its own Arduino Nano, with the same code in both.
+- An A5 jumper to GND marks the left box. The Nano reports "left" or "right" to the PC at start-up.
+- The rings need 24 V, so a ULN2003A switches the minus side of each ring.
+- Each box has one lead into the base: USB, plus a 24 V pair fused at 0.5 A. No motor power reaches the boxes.
+
+**E-stop.** A latching 22 mm mushroom switch with an NC contact sits in a yellow enclosure on the base front, centred, so either hand reaches it. It opens the motor 24 V inside the base.
+
+Fix the boxes to the base so they don't slide when you push a stick. The Nano panel code is not written yet.
+
 ## Demo cycle (viewer)
 
 One loop takes about 1 minute at 1× speed:
@@ -406,7 +448,7 @@ The tape parts sit with their long axis across the tape, which is along Y. The n
 - Open `pnp_200.scad` and press F5 to preview.
 - Set the pose (X, Y, Z1, Z2, C) in the Customizer.
 - To run the motion loop, set `animate = true`, then use View › Animate with FPS 10 and Steps 200.
-- F6 then F7 exports an STL. The full assembly takes about 1 minute.
+- F6 then F7 exports an STL. The full assembly takes about 3 minutes.
 - All dimensions are named constants in the `[Hidden]` section. Change them to match the parts you buy. The Z stack is computed from the part sizes, so changing a size moves the parts around it.
 
 **Viewer:**
@@ -414,6 +456,7 @@ The tape parts sit with their long axis across the tape, which is along Y. The n
 - Open `viewer.html` in a browser. It loads three.js 0.160 from jsDelivr, so it needs an internet connection.
 - Drag to orbit, scroll to zoom and right-drag to pan.
 - Moving a jog slider pauses the demo.
+- The **Panel** view looks down on both control boxes and the E-stop.
 
 ## References
 
@@ -460,4 +503,9 @@ The tape parts sit with their long axis across the tape, which is along Y. The n
   - MICROMO, *Microstepping: Myths and Realities* (incremental torque per microstep): <https://www.micromo.com/technical-library/stepper-motor-tutorials/microstepping-myths-and-realities>
   - Leadshine 42HS series datasheet (step-angle accuracy ±5 %, full step, no load): <https://ww1.microchip.com/downloads/en/DeviceDoc/Leedshine%2042HS03%20Stepper%20Motor%20Datasheet.pdf>
   - Thrust formula F = 2π·η·T / lead: <https://www.moonsindustries.com/article/thrust-generation-principle-linear-lead-screw-motor>
+- **Control boxes:**
+  - DFRobot EC11 rotary encoder module SEN0235 (pins VCC, GND, A, B, C = push switch; 20 pulses per turn): <https://wiki.dfrobot.com/SEN0235>
+  - Joystick module HW-504 type (two 10 kΩ pots, push switch; pins GND, +5V, VRx, VRy, SW): <https://components101.com/modules/joystick-module>
+  - TRU COMPONENTS LAS1-AGQ-11E/R/24V (momentary, red 24 V ring): <https://www.conrad.com/en/p/tru-components-tc-10090928-las1-agq-11e-r-24v-s-tamper-proof-pushbutton-250-v-ac-3-a-1-x-on-on-momentary-red-ip65-1-2522732.html>
+  - TI ULN2003A (7 Darlington channels, 50 V / 500 mA, 2.7 kΩ inputs for 5 V logic): <https://www.ti.com/product/ULN2003A>
 - **LumenPnP:** an open-source OpenPnP machine with the same up- and down-camera layout: <https://github.com/opulo-inc/lumenpnp>

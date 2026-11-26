@@ -172,6 +172,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       <button type="button" id="view-side" data-view="side" aria-pressed="false">Side</button>
       <button type="button" id="view-top" data-view="top" aria-pressed="false">Top</button>
       <button type="button" id="view-head" data-view="head" aria-pressed="false">Head</button>
+      <button type="button" id="view-panel" data-view="panel" aria-pressed="false">Panel</button>
     </div>
     <div class="hint">Drag to orbit · scroll to zoom · right-drag to pan</div>
     <div class="fallback" id="fallback" hidden>The 3D view needs WebGL and the three.js library from cdn.jsdelivr.net. Check that WebGL is enabled and the page can reach that address.</div>
@@ -323,6 +324,12 @@ const NOZ_TOP = NOZ_MOTOR_Z + C_MOTOR_L + C_REAR_STACK;   // 112.5
 const PASTE_MOTOR_L = 34, PASTE_SCREW = [8, 200], PASTE_LEVEL = 0.6;
 const PUMP_IN = [251, BEAM_Y - 5, 209];
 const GT2_PD = 20 * 2 / Math.PI;       // 20 teeth x 2 mm pitch / pi = 12.73 mm
+// Control boxes on the table beside the machine (left and right hand), E-stop on the base front
+const CB_W = 220, CB_D = 110, CB_H0 = 40, CB_H1 = 70;   // width, depth, front and back height
+const CB_X = [-380, 400], CB_Y = -195;                  // box centres
+const CB_CTRL_X = [-80, -30, 20, 72], CB_CTRL_V = 12;   // controls along the lid, set back from its centre
+const CB_SLOPE = Math.atan2(CB_H1 - CB_H0, CB_D) * 180 / Math.PI, CB_LID = Math.hypot(CB_D, CB_H1 - CB_H0);
+const ESTOP_BOX = [64, 52, 64], ESTOP_D = 40;           // yellow enclosure (x, y, z), mushroom diameter
 
 // Board layout: board-local X, Y, rotation (deg), type
 const PART_DIMS = [[2.0, 1.25, 0.5], [2.0, 1.25, 1.25], [2.9, 1.3, 1.0], [1.6, 0.8, 0.6]];
@@ -889,6 +896,125 @@ function updateHose() {
   hoseMesh.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5), 120, 2, 8, false);
 }
 
+// ============================================================ control boxes and E-stop
+// Left box: SOLDER SPEED and ROTATE encoders, RELEASE button, Z stick.
+// Right box: SOLDER, Z-SET and PICK buttons, XY stick. The button rings follow the demo.
+mat('boxBody', 0x30353c, { metal: 0.2, rough: 0.55 });
+mat('estopYellow', 0xf0c21a, { rough: 0.5 });
+mat('estopRed', 0xc81d16, { rough: 0.45 });
+const ringLed = () => new THREE.MeshStandardMaterial({ color: 0x5a1410, roughness: 0.35, emissive: 0xff2a1a, emissiveIntensity: 0.05 });
+const RING = { solder: ringLed(), zset: ringLed(), pick: ringLed(), release: ringLed() };
+function ringOn(name, on) { RING[name].emissiveIntensity = on ? 1.8 : 0.05; }
+let vacWasOn = false, releaseFlash = 0;
+
+function panelTexture(items, title) {
+  const px = 6, W = CB_W - 6, D = CB_LID - 6;
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(W * px); cv.height = Math.round(D * px);
+  const g = cv.getContext('2d');
+  const X = x => (x + W / 2) * px, Y = y => (D / 2 - y) * px;
+  g.fillStyle = '#c4cad0'; g.fillRect(0, 0, cv.width, cv.height);
+  for (let i = 0; i < 900; i++) {   // brushed finish
+    g.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '60,66,72'},${0.05 + Math.random() * 0.06})`;
+    g.fillRect(Math.random() * cv.width, Math.random() * cv.height, 20 + Math.random() * 160, 1);
+  }
+  g.strokeStyle = '#59616a'; g.lineWidth = 0.4 * px; g.strokeRect(2 * px, 2 * px, (W - 4) * px, (D - 4) * px);
+  g.fillStyle = '#1d2329'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const it of items) {
+    g.font = `700 ${4.2 * px}px "IBM Plex Mono", monospace`;
+    g.fillText(it.name, X(it.x), Y(CB_CTRL_V - 25));
+    g.font = `400 ${3.1 * px}px "IBM Plex Mono", monospace`;
+    g.fillText(it.l1, X(it.x), Y(CB_CTRL_V - 31.5));
+    g.fillText(it.l2, X(it.x), Y(CB_CTRL_V - 36.5));
+  }
+  g.textAlign = 'left'; g.font = `600 ${3 * px}px "IBM Plex Mono", monospace`; g.fillStyle = '#4b535c';
+  g.fillText(title, X(-W / 2 + 7), Y(D / 2 - 8));
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+function litButton(parent, x, y, ringMat) {
+  cylZ(parent, x, y, 1, 22, 2.4, MAT.steel, 40, 20.5);   // stainless bezel, 19 mm thread below
+  ring(parent, x, y, 3.0, 18, 15.6, 0.5, ringMat);       // LED ring
+  cylZ(parent, x, y, 2.6, 15, 1.0, MAT.steel, 40);       // flat cap
+}
+function encoderKnob(parent, x, y, angleDeg) {
+  cylZ(parent, x, y, 1, 12, 1.2, MAT.steel, 24);         // bushing nut
+  const k = grp(parent, [x, y, 2.2], [0, 0, angleDeg]);
+  cylZ(k, 0, 0, 0, 15, 15, MAT.cap, 18, 14);             // ribbed knob
+  box(k, [-0.5, 1.5, 15], [0.5, 6.5, 15.3], MAT.white);  // pointer line
+}
+function joystick(parent, x, y) {
+  ring(parent, x, y, 1, 30, 22, 1.2, MAT.rubber);        // hole gasket
+  const piv = grp(parent, [x, y, -3]);                   // gimbal centre under the lid
+  add(piv, new THREE.SphereGeometry(11, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), MAT.cap);
+  cylZ(piv, 0, 0, 0, 5, 16, MAT.cap, 16);
+  cylZ(piv, 0, 0, 15, 24, 6, MAT.rubber, 32, 26);        // thumb cap
+  return piv;
+}
+function controlBox(cx, items, title) {
+  const g = grp(machine, [cx, CB_Y, 0]);
+  const s = new THREE.Shape();   // side profile in (y, z), extruded along x
+  s.moveTo(-CB_D / 2, 0); s.lineTo(CB_D / 2, 0); s.lineTo(CB_D / 2, CB_H1); s.lineTo(-CB_D / 2, CB_H0); s.closePath();
+  const bg = new THREE.ExtrudeGeometry(s, { depth: CB_W, bevelEnabled: false });
+  bg.applyMatrix4(new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1)).translate(-CB_W / 2, 0, 0);
+  add(g, bg, MAT.boxBody);
+  const lid = grp(g, [0, 0, (CB_H0 + CB_H1) / 2], [CB_SLOPE, 0, 0]);   // lid frame: z out of the sloped top
+  const plateMat = new THREE.MeshStandardMaterial({ map: panelTexture(items, title), metalness: 0.45, roughness: 0.5 });
+  add(lid, new THREE.BoxGeometry(CB_W - 6, CB_LID - 6, 1), plateMat).position.z = 0.5;
+  let stick = null;
+  for (const it of items) {
+    if (it.kind === 'button') litButton(lid, it.x, CB_CTRL_V, RING[it.ring]);
+    else if (it.kind === 'knob') encoderKnob(lid, it.x, CB_CTRL_V, it.angle);
+    else stick = joystick(lid, it.x, CB_CTRL_V);
+  }
+  return { g, stick };
+}
+const boxL = controlBox(CB_X[0], [
+  { kind: 'knob', x: CB_CTRL_X[0], name: 'SOLDER SPEED', l1: 'turn: rate', l2: 'press: dots', angle: -40 },
+  { kind: 'knob', x: CB_CTRL_X[1], name: 'ROTATE', l1: '1° per click', l2: 'press: +90°', angle: 25 },
+  { kind: 'button', x: CB_CTRL_X[2], name: 'RELEASE', l1: 'lower, vacuum', l2: 'off, lift', ring: 'release' },
+  { kind: 'stick', x: CB_CTRL_X[3], name: 'Z', l1: 'up / down', l2: 'press: safe Z' },
+], 'PnP-200 · LEFT');
+const boxR = controlBox(CB_X[1], [
+  { kind: 'button', x: CB_CTRL_X[0], name: 'SOLDER', l1: 'hold to', l2: 'dispense', ring: 'solder' },
+  { kind: 'button', x: CB_CTRL_X[1], name: 'Z-SET', l1: 'press: store', l2: 'work height', ring: 'zset' },
+  { kind: 'button', x: CB_CTRL_X[2], name: 'PICK', l1: 'lower, vacuum', l2: 'on, lift', ring: 'pick' },
+  { kind: 'stick', x: CB_CTRL_X[3], name: 'XY', l1: 'jog', l2: 'press: fine' },
+], 'PnP-200 · RIGHT');
+ringOn('zset', true);   // a work height is stored
+// One lead per box (USB and the 24 V pair) runs along the table into the side of the base
+for (const cx of CB_X) {
+  const s = Math.sign(cx), yb = CB_Y + CB_D / 2;
+  const pts = [[cx, yb, 22], [cx, yb + 22, 4], [cx - s * 70, yb + 45, 3], [s * (FRAME_W / 2 + 14), CB_Y + 90, 12], [s * FRAME_W / 2, CB_Y + 95, 28]];
+  const lay = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))).getSpacedPoints(80).map(p => p.setZ(Math.max(p.z, 2.5)));   // rests on the table
+  add(machine, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lay), 80, 2.5, 8), MAT.belt);
+}
+// E-stop: yellow enclosure on the front of the base, opening the motor 24 V
+const estop = grp(frame, [0, -FRAME_D / 2 - ESTOP_BOX[1] / 2, FOOT_H]);
+box(estop, [-ESTOP_BOX[0] / 2, -ESTOP_BOX[1] / 2, 0], [ESTOP_BOX[0] / 2, ESTOP_BOX[1] / 2, ESTOP_BOX[2]], MAT.estopYellow);
+cylZ(estop, 0, 0, ESTOP_BOX[2], 30, 6, MAT.dark, 32);
+cylZ(estop, 0, 0, ESTOP_BOX[2] + 6, ESTOP_D, 9, MAT.estopRed, 40, ESTOP_D - 4);
+
+// Sticks lean with the motion; the RELEASE ring blinks after a part is let go
+const lastPose = { x: 0, y: 0, z: 0, init: false };
+function updatePanel(dt) {
+  if (dt <= 0) return;
+  const z = pose.z1 + pose.z2;
+  if (!lastPose.init) Object.assign(lastPose, { x: pose.x, y: pose.y, z, init: true });
+  const lean = v => THREE.MathUtils.degToRad(18) * clamp(v / 150, -1, 1), k = Math.min(1, dt * 10);
+  const vx = (pose.x - lastPose.x) / dt, vy = (pose.y - lastPose.y) / dt, vz = (z - lastPose.z) / dt;
+  Object.assign(lastPose, { x: pose.x, y: pose.y, z });
+  boxR.stick.rotation.y += (lean(vx) - boxR.stick.rotation.y) * k;   // right: +X
+  boxR.stick.rotation.x += (lean(vy) - boxR.stick.rotation.x) * k;   // away: bed comes forward
+  boxL.stick.rotation.x += (-lean(vz) - boxL.stick.rotation.x) * k;  // away: nozzle down
+  if (releaseFlash > 0) {
+    releaseFlash -= dt;
+    ringOn('release', releaseFlash > 0 && Math.floor(releaseFlash * 8) % 2 === 0);
+  }
+}
+
 // ============================================================ labels and dimensions
 const labels = [];
 function tag(parent, text, pos) {
@@ -914,6 +1040,9 @@ tag(frame, 'X motor', [X_PULLEY_X + 21, BEAM_Y - 21, Z_BEAM]);
 tag(frame, 'Controller', [-130, 200, Z_PLATE + 60]);
 tag(frame, 'Vacuum pump + valve', [POST_X + 49, BEAM_Y - 23, 160]);
 tag(frame, 'Reject bin', [REJECT_X - 15, -20, Z_PLATE + 26]);
+tag(boxL.g, 'Left box · speed, rotate, release, Z', [-CB_W / 2, -CB_D / 2, CB_H0 + 6]);
+tag(boxR.g, 'Right box · solder, Z-set, pick, XY', [-CB_W / 2, -CB_D / 2, CB_H0 + 6]);
+tag(estop, 'E-stop', [ESTOP_BOX[0] / 2, -ESTOP_BOX[1] / 2, ESTOP_BOX[2]]);
 
 const dims = new THREE.Group();
 overlay.add(dims);
@@ -1096,7 +1225,12 @@ function tick(dt) {
 const $ = id => document.getElementById(id);
 const statusEl = $('status-text');
 function setStatus(t) { statusEl.textContent = t; }
-function pill(name, on) { $('pill-' + name).classList.toggle('on-' + name, on); }
+function pill(name, on) {
+  $('pill-' + name).classList.toggle('on-' + name, on);
+  // the panel rings mirror the machine: PICK while holding a part, SOLDER while dispensing
+  if (name === 'vac') { if (vacWasOn && !on) releaseFlash = 0.6; vacWasOn = on; ringOn('pick', on); }
+  if (name === 'paste') ringOn('solder', on);
+}
 const btnPlay = $('btn-play');
 function setPlaying(on) {
   playing = on;
@@ -1135,10 +1269,11 @@ function updateReadouts() {
 
 // ============================================================ views
 const VIEWS = {
-  iso: { pos: [760, 640, 980], target: [0, 130, 0] },
+  iso: { pos: [820, 700, 1120], target: [0, 115, 40] },
   front: { pos: [0, 230, 1250], target: [0, 170, 0] },
   side: { pos: [1250, 250, 0], target: [0, 170, 0] },
   top: { pos: [0, 1350, 1], target: [0, 0, 0] },
+  panel: { pos: [0, 1000, 1560], target: [0, 80, 60] },
 };
 let follow = false, tween = null;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1197,6 +1332,7 @@ function frame_() {
   const dt = Math.min(clock.getDelta(), 0.1);
   tick(dt);
   applyPose();
+  updatePanel(dt);
   updateReadouts();
   if (tween) {
     tween.t = Math.min(1, tween.t + dt / 0.8);
@@ -1221,7 +1357,7 @@ else setStatus('Ready · press Run cycle to start the demo');
 
 // Hook for scripted exports (STL/GLB) and debugging
 window.pnp200 = {
-  THREE, scene, machine, overlay, camera, controls, pose, groups: { frame, bed, carriage, z1, z2, nozzle, hose: hoseMesh }, applyPose, setPlaying, setDims, setLabels, resetBoard,
+  THREE, scene, machine, overlay, camera, controls, pose, groups: { frame, bed, carriage, z1, z2, nozzle, hose: hoseMesh, boxLeft: boxL.g, boxRight: boxR.g, estop }, applyPose, setPlaying, setDims, setLabels, resetBoard,
   advance(sec) { const was = playing; playing = true; for (let i = 0; i < sec * 60; i++) tick(1 / 60); playing = was; applyPose(); },
 };
 </script>
