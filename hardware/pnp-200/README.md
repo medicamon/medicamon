@@ -35,6 +35,7 @@ The layout follows the hand sketch (front and top views) and the photographed pa
 | `pnp_200.stl` | The whole assembly exported from OpenSCAD, with the control boxes and E-stop: binary STL, mm, Z up, pose X 115 / Y 100. GitHub shows it in its 3D viewer. |
 | `pnp_200.glb` | A colour glTF export from the viewer with the demo board populated and the panel labels as textures. It is Y-up, as the glTF format requires. |
 | `firmware/scale_axis/` | Arduino firmware for an optional closed-loop X or Y axis with a glass scale (see [Glass scales](#glass-scales-optional)). |
+| `print/nozzle_z_holder.*` | Printed holder that mounts the nozzle head on the mini NEMA 11 Z stage: OpenSCAD source, STL, and a flat fit-test STL (see [Nozzle holder for the Z stage](#nozzle-holder-for-the-z-stage-printed)). |
 
 The viewer and the SCAD file share the same parameter names and values. Both exports have the same bounding box to within 0.2 mm (the difference is in how each tool draws the curved hose).
 
@@ -178,6 +179,32 @@ The label reads **OUKEDA OK28ZK34-084B-HM5**. I could not find a datasheet for t
 **Before powering it:**
 - Measure the coil resistance or ask the seller for the rated current before setting the driver current.
 - Check that the hollow bore is clear end to end, since the vacuum path runs through it.
+
+### Nozzle holder for the Z stage (printed)
+
+![Holder on the Z stage](images/nozzle-z-holder.png)
+
+`print/nozzle_z_holder.scad` mounts the OUKEDA nozzle motor on the carriage of a mini linear stage. The stage has a NEMA 11 motor, a T6 lead screw, a 30 mm body and a 30 × 32 mm slide table with 4 × M3.
+
+- **Layout:** the motor stands on a shelf with the nozzle down. A 6 mm back plate bolts to the carriage, and two side gussets join the plate to the shelf.
+  - The nozzle axis is 22.1 mm out from the carriage face.
+  - The tip is about 36 mm below the carriage's lower edge.
+- **Carriage holes:** 20 × 20 mm, from the photo, scaled to the drawing's 30 × 32 mm table.
+  - Measured 19.8 mm across and 20.4 mm along the travel.
+  - The drawing's own labels are hard to read. One buyer also reports about 20 mm between centres.
+- **Motor face:** NEMA 11 standard, 23 mm hole spacing, M2.5, Ø22 boss.
+  - The seller's motor drawing shows the 20 mm version (16 mm, M2, Ø15), so check yours.
+- **Check first:** print `nozzle_z_holder_fit_test.stl` (2 mm plates, a few minutes). Check it on the carriage and on the motor face. If a hole is off, change `CAR_HOLE_DX`, `CAR_HOLE_DZ`, `MOT_HOLE` or `MOT_PILOT` and export again.
+- **Print:** shelf flat on the bed, no supports. Use PETG or ASA, 4 walls and 40 % infill. The side holes are teardrops so they print without support.
+- **Fit it:**
+  1. Bolt the holder to the carriage with 4 × M3 × 6 socket heads. This gives 3.2 mm of thread; a longer screw may hit the nut under the carriage.
+  2. Fit the motor from below with 4 × M2.5 × 6, which gives 2 mm of thread into the face.
+  3. Turn the motor in 90° steps so the wires leave on the open front.
+- **Clearances:** the stage motor stands 6 mm above the carriage face. The nozzle motor passes it with 2 mm to spare at the top of travel.
+- **Z speed and holding:**
+  - A T6 × 1 screw moves 1 mm per turn, so Z is slow. At 600 rpm it moves 10 mm/s.
+  - The same screw holds itself (lead angle about 3°), so the head will not drop when unpowered.
+  - Mark the screw and turn it once to check its lead; some sellers fit 4 mm-lead screws.
 
 ### Paste drive (AFDE 42SH3402Y-200N)
 
