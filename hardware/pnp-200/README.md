@@ -35,7 +35,7 @@ The layout follows the hand sketch (front and top views) and the photographed pa
 | `pnp_200.stl` | The whole assembly exported from OpenSCAD, with the control boxes and E-stop: binary STL, mm, Z up, pose X 115 / Y 100. GitHub shows it in its 3D viewer. |
 | `pnp_200.glb` | A colour glTF export from the viewer with the demo board populated and the panel labels as textures. It is Y-up, as the glTF format requires. |
 | `firmware/scale_axis/` | Arduino firmware for an optional closed-loop X or Y axis with a glass scale (see [Glass scales](#glass-scales-optional)). |
-| `print/nozzle_z_holder.*` | Printed holder that mounts the nozzle head on the mini NEMA 11 Z stage: OpenSCAD source, STL, and a flat fit-test STL (see [Nozzle holder for the Z stage](#nozzle-holder-for-the-z-stage-printed)). |
+| `print/z_heads*` | Printed holders for the nozzle head and the paste head, each on its own mini NEMA 11 Z stage: OpenSCAD source and one STL per part (see [Tool-head holders](#tool-head-holders-printed)). |
 
 The viewer and the SCAD file share the same parameter names and values. Both exports have the same bounding box to within 0.2 mm (the difference is in how each tool draws the curved hose).
 
@@ -180,31 +180,62 @@ The label reads **OUKEDA OK28ZK34-084B-HM5**. I could not find a datasheet for t
 - Measure the coil resistance or ask the seller for the rated current before setting the driver current.
 - Check that the hollow bore is clear end to end, since the vacuum path runs through it.
 
-### Nozzle holder for the Z stage (printed)
+### Tool-head holders (printed)
 
-![Holder on the Z stage](images/nozzle-z-holder.png)
+![Both heads on their Z stages, tips on one line](images/z-heads.png)
 
-`print/nozzle_z_holder.scad` mounts the OUKEDA nozzle motor on the carriage of a mini linear stage. The stage has a NEMA 11 motor, a T6 lead screw, a 30 mm body and a 30 × 32 mm slide table with 4 × M3.
+`print/z_heads.scad` holds both tools, each on its own mini linear stage.
+- **Stage:** NEMA 11 motor, T6 screw, 30 mm body, a 30 × 32 mm slide table with 4 × M3.
+- **Nozzle head:** the OUKEDA hollow-shaft NEMA 11.
+- **Paste head:** a NEMA 17 non-captive linear stepper (Tr8 × 8 screw through the motor, 31 mm M3 pattern 4.5 mm deep, Ø22 boss) pushing a 10 cc barrel.
 
-- **Layout:** the motor stands on a shelf with the nozzle down. A 6 mm back plate bolts to the carriage, and two side gussets join the plate to the shelf.
-  - The nozzle axis is 22.1 mm out from the carriage face.
-  - The tip is about 36 mm below the carriage's lower edge.
-- **Carriage holes:** 20 × 20 mm, from the photo, scaled to the drawing's 30 × 32 mm table.
-  - Measured 19.8 mm across and 20.4 mm along the travel.
-  - The drawing's own labels are hard to read. One buyer also reports about 20 mm between centres.
-- **Motor face:** NEMA 11 standard, 23 mm hole spacing, M2.5, Ø22 boss.
-  - The seller's motor drawing shows the 20 mm version (16 mm, M2, Ø15), so check yours.
-- **Check first:** print `nozzle_z_holder_fit_test.stl` (2 mm plates, a few minutes). Check it on the carriage and on the motor face. If a hole is off, change `CAR_HOLE_DX`, `CAR_HOLE_DZ`, `MOT_HOLE` or `MOT_PILOT` and export again.
-- **Print:** shelf flat on the bed, no supports. Use PETG or ASA, 4 walls and 40 % infill. The side holes are teardrops so they print without support.
-- **Fit it:**
-  1. Bolt the holder to the carriage with 4 × M3 × 6 socket heads. This gives 3.2 mm of thread; a longer screw may hit the nut under the carriage.
-  2. Fit the motor from below with 4 × M2.5 × 6, which gives 2 mm of thread into the face.
-  3. Turn the motor in 90° steps so the wires leave on the open front.
-- **Clearances:** the stage motor stands 6 mm above the carriage face. The nozzle motor passes it with 2 mm to spare at the top of travel.
-- **Z speed and holding:**
-  - A T6 × 1 screw moves 1 mm per turn, so Z is slow. At 600 rpm it moves 10 mm/s.
-  - The same screw holds itself (lead angle about 3°), so the head will not drop when unpowered.
-  - Mark the screw and turn it once to check its lead; some sellers fit 4 mm-lead screws.
+**Tips aligned.**
+- **Same line:** both tool axes sit 30 mm out from their carriage face. Bolt the two stages to the X carriage with their carriage faces in one plane, and both tips lie on one line along X.
+  - The 42 mm paste motor needs at least 29.2 mm, so the nozzle holder moved out from 22.1 mm to 30 mm.
+- **Same height:**
+  - The needle hangs 87.7 mm further below its carriage than the nozzle does. The nozzle tip is 52.5 mm below its carriage centre; the needle tip is 140.2 mm below.
+  - Mount the paste stage 87.7 mm higher than the nozzle stage. The tips are then level whenever both stages are at the same position.
+  - This keeps both holders short and stiff. Hanging the nozzle 88 mm lower on a printed arm would cost placement accuracy.
+  - The figure changes with your needle and barrel, so set `TIP_L` and `BAR_L` and read the echoed value.
+- **Spacing:** keep the stages at least 48 mm apart, centre to centre.
+
+**Parts.** Each prints without supports in PETG or ASA, with 4 walls and 40 % infill.
+
+| STL | Print orientation | Fixing |
+|---|---|---|
+| `z_heads_nozzle_holder` | Shelf on the bed | 4 × M3 × 6 to the carriage, 4 × M2.5 × 6 into the motor from below |
+| `z_heads_paste_mount` | Shelf on the bed, walls up (130 mm tall) | 4 × M3 × 6 to the carriage |
+| `z_heads_paste_barrel_holder` | Upside down, the face that meets the shelf on the bed | 4 × M3 × 25 from below, through the holder and the shelf into the motor (4 mm of thread) |
+| `z_heads_paste_key` | Flat | Clamps the top of the lead screw with 1 × M3 × 10 |
+| `z_heads_paste_pusher` | Closed end on the bed | Twisted onto the bottom of the lead screw, plus a drop of glue |
+| `z_heads_fit_test` | Flat, 2 mm | Check the carriage pattern and the nozzle-motor face before printing the rest |
+
+**How the paste head works.**
+- **Force path:** the motor stands on the shelf, and the barrel holder hangs under the shelf on the motor's own four screws. The dispensing force therefore closes through motor, screws, lip and barrel flange, and never loads the printed mount or the stage.
+- **Fitting a barrel:** slide the barrel in from the side, flange into the slot, and snap it into the clip lower down.
+- **Anti-rotation:** in a non-captive motor the screw must not turn. The key clamped on its top end slides between the mount's two side walls, which stops it turning.
+- **Lead screw length:** cut it to 135 mm (133 mm minimum). A longer screw works too, but set `SCREW_LEN` so the walls grow to match.
+- **Travel:** the pusher has 72 mm of travel. At the top it lifts 3 mm clear of the barrel, so you can swap barrels without removing anything.
+- **Wires:** turn both motors so their wires leave on the open front.
+
+**Measure first.** These sizes come from seller drawings, Nordson's barrel table and photos:
+- Carriage holes: 20 × 20 mm, measured from the photo against the drawing's 30 × 32 mm table. One buyer report also gives about 20 mm.
+- 10 cc barrel: Ø19.1 × 88.9 mm, from the Nordson EFD table.
+- Flange: about 32 × 22 × 2 mm, a guess.
+- Needle: 20 mm below the luer end, a guess.
+
+If yours differ, change the parameters at the top of the file and export again.
+
+**Clearances.** The stage motor stands 6 mm above the carriage face. Both head motors pass it with room to spare at the top of travel, and the mount's walls sit outside the stage's 30 mm width.
+
+**Z speed and holding.**
+- **Speed:** a T6 × 1 stage screw moves 1 mm per turn, so Z is slow: 10 mm/s at 600 rpm.
+- **Holding:** the same screw holds itself (lead angle about 3°), so neither head drops when unpowered.
+- **Check the lead:** mark the screw, turn it once and measure the travel. Some sellers fit 4 mm-lead screws.
+
+**Paste volume per step with this motor.**
+- **Coarse steps:** with the 8 mm lead and a 16 mm bore, one full step pushes about 8 mm³ and one 1/16 microstep about 0.5 mm³. A 1 × 1 mm pad printed 0.1 mm thick needs about 0.1 mm³.
+- **Finer steps:** a 2 mm-lead screw, if the seller offers one for this motor, gives four times finer steps. A 3 or 5 cc barrel also helps.
 
 ### Paste drive (AFDE 42SH3402Y-200N)
 
