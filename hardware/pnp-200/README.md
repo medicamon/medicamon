@@ -35,7 +35,7 @@ The layout follows the hand sketch (front and top views) and the photographed pa
 | `pnp_200.stl` | The whole assembly exported from OpenSCAD, with the control boxes and E-stop: binary STL, mm, Z up, pose X 115 / Y 100. GitHub shows it in its 3D viewer. |
 | `pnp_200.glb` | A colour glTF export from the viewer with the demo board populated and the panel labels as textures. It is Y-up, as the glTF format requires. |
 | `firmware/scale_axis/` | Arduino firmware for an optional closed-loop X or Y axis with a glass scale (see [Glass scales](#glass-scales-optional)). |
-| `print/z_heads*` | Printed holders for the nozzle head and the paste head, each on its own mini NEMA 11 Z stage: OpenSCAD source and one STL per part (see [Tool-head holders](#tool-head-holders-printed)). |
+| `print/z_heads*` | Printed holders for the nozzle head and the paste head, each on its own mini NEMA 11 Z stage, stages level and tips aligned: OpenSCAD source and one STL per part (see [Tool-head holders](#tool-head-holders-printed)). |
 
 The viewer and the SCAD file share the same parameter names and values. Both exports have the same bounding box to within 0.2 mm (the difference is in how each tool draws the curved hose).
 
@@ -182,7 +182,7 @@ The label reads **OUKEDA OK28ZK34-084B-HM5**. I could not find a datasheet for t
 
 ### Tool-head holders (printed)
 
-![Both heads on their Z stages, tips on one line](images/z-heads.png)
+![Both heads on level Z stages, tips on one line](images/z-heads.png)
 
 `print/z_heads.scad` holds both tools, each on its own mini linear stage.
 - **Stage:** NEMA 11 motor, T6 screw, 30 mm body, a 30 × 32 mm slide table with 4 × M3.
@@ -192,29 +192,34 @@ The label reads **OUKEDA OK28ZK34-084B-HM5**. I could not find a datasheet for t
 **Tips aligned.**
 - **Same line:** both tool axes sit 30 mm out from their carriage face. Bolt the two stages to the X carriage with their carriage faces in one plane, and both tips lie on one line along X.
   - The 42 mm paste motor needs at least 29.2 mm, so the nozzle holder moved out from 22.1 mm to 30 mm.
-- **Same height:**
-  - The needle hangs 87.7 mm further below its carriage than the nozzle does. The nozzle tip is 52.5 mm below its carriage centre; the needle tip is 140.2 mm below.
-  - Mount the paste stage 87.7 mm higher than the nozzle stage. The tips are then level whenever both stages are at the same position.
-  - This keeps both holders short and stiff. Hanging the nozzle 88 mm lower on a printed arm would cost placement accuracy.
-  - The figure changes with your needle and barrel, so set `TIP_L` and `BAR_L` and read the echoed value.
+- **Same height, stages level:**
+  - Mount the two stages side by side at the same height.
+  - The paste head sits on a column, with its motor face 73.9 mm above the carriage centre, so the needle tip is 52.5 mm below the carriage centre, level with the nozzle tip.
+  - The tips are therefore level whenever both stages are at the same position.
+  - The nozzle stays on its short, stiff holder. Its placement accuracy matters more than the needle's.
+  - The column height follows your barrel and needle: set `BAR_L` and `TIP_L` and the shelf moves to keep the tips level.
 - **Spacing:** keep the stages at least 48 mm apart, centre to centre.
+- **Height above the stage:** the column reaches 201 mm above its carriage centre. On a 100 mm-stroke stage it stands 50 mm above the stage's motor end with the carriage at the bottom, and 150 mm with it at the top. Check the clearance under the gantry.
 
 **Parts.** Each prints without supports in PETG or ASA, with 4 walls and 40 % infill.
 
 | STL | Print orientation | Fixing |
 |---|---|---|
 | `z_heads_nozzle_holder` | Shelf on the bed | 4 × M3 × 6 to the carriage, 4 × M2.5 × 6 into the motor from below |
-| `z_heads_paste_mount` | Shelf on the bed, walls up (130 mm tall) | 4 × M3 × 6 to the carriage |
+| `z_heads_paste_column` | On its back, the face that meets the carriage on the bed; 217 × 53 × 52 mm, so the bed needs 220 mm in one direction (or the diagonal) | 4 × M3 × 6 to the carriage |
 | `z_heads_paste_barrel_holder` | Upside down, the face that meets the shelf on the bed | 4 × M3 × 25 from below, through the holder and the shelf into the motor (4 mm of thread) |
 | `z_heads_paste_key` | Flat | Clamps the top of the lead screw with 1 × M3 × 10 |
 | `z_heads_paste_pusher` | Closed end on the bed | Twisted onto the bottom of the lead screw, plus a drop of glue |
 | `z_heads_fit_test` | Flat, 2 mm | Check the carriage pattern and the nozzle-motor face before printing the rest |
 
 **How the paste head works.**
-- **Force path:** the motor stands on the shelf, and the barrel holder hangs under the shelf on the motor's own four screws. The dispensing force therefore closes through motor, screws, lip and barrel flange, and never loads the printed mount or the stage.
-- **Fitting a barrel:** slide the barrel in from the side, flange into the slot, and snap it into the clip lower down.
-- **Anti-rotation:** in a non-captive motor the screw must not turn. The key clamped on its top end slides between the mount's two side walls, which stops it turning.
-- **Lead screw length:** cut it to 135 mm (133 mm minimum). A longer screw works too, but set `SCREW_LEN` so the walls grow to match.
+- **The column:** a plate on the carriage and two side walls that run past the stage on either side, outside its 30 mm width. A shelf high up carries the motor, and a cap ties the walls at the top.
+  - The shelf and cap have 45° back edges so the column prints on its back without supports.
+  - Over the stage's width those edges stay 7.5 mm out from the carriage face, so they pass the stage motor.
+- **Force path:** the barrel holder hangs under the shelf on the motor's own four screws. The dispensing force therefore closes through motor, screws, lip and barrel flange, and never loads the column or the stage.
+- **Fitting a barrel:** load it from the front. Turn the flange ears front to back, slide them into the slot, and snap the barrel into the clip lower down.
+- **Anti-rotation:** in a non-captive motor the screw must not turn. The key clamped on its top end slides between the column's walls, which stops it turning.
+- **Lead screw length:** cut it to 135 mm (133 mm minimum). A longer screw works too, but set `SCREW_LEN` so the column grows to match.
 - **Travel:** the pusher has 72 mm of travel. At the top it lifts 3 mm clear of the barrel, so you can swap barrels without removing anything.
 - **Wires:** turn both motors so their wires leave on the open front.
 
@@ -226,7 +231,11 @@ The label reads **OUKEDA OK28ZK34-084B-HM5**. I could not find a datasheet for t
 
 If yours differ, change the parameters at the top of the file and export again.
 
-**Clearances.** The stage motor stands 6 mm above the carriage face. Both head motors pass it with room to spare at the top of travel, and the mount's walls sit outside the stage's 30 mm width.
+**Clearances.**
+- The stage motor stands 6 mm above the carriage face.
+- Everything that passes over the stage stays at least 7.5 mm out from the carriage face: both head motors, the barrel holder and the column's shelf.
+- The column walls sit outside the stage's 30 mm width.
+- Order of assembly: bolt each holder to its carriage before fitting the motor and barrel; the carriage screws are reached from the front.
 
 **Z speed and holding.**
 - **Speed:** a T6 × 1 stage screw moves 1 mm per turn, so Z is slow: 10 mm/s at 600 rpm.
