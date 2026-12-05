@@ -1,7 +1,7 @@
 // PnP-200: printed holders for both tool heads, each on its own mini Z stage
 //
 // Nozzle head: OUKEDA OK28ZK34-084B-HM5 hollow-shaft NEMA 11, nozzle down, hose fitting up.
-// Paste head:  NEMA 17 non-captive linear stepper (Tr8x8 lead screw through the motor,
+// Paste head:  NEMA 17 non-captive linear stepper (Tr8x2 lead screw through the motor,
 //              34 mm body, 31 mm M3 pattern, 22 mm boss) pushing the plunger of a 10 cc barrel.
 // Z stages:    mini NEMA 11 linear stages, 30 x 32 mm slide table with 4 x M3 on 20 x 20 mm.
 //

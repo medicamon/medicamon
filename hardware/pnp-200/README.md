@@ -187,7 +187,7 @@ The label reads **OUKEDA OK28ZK34-084B-HM5**. I could not find a datasheet for t
 `print/z_heads.scad` holds both tools, each on its own mini linear stage.
 - **Stage:** NEMA 11 motor, T6 screw, 30 mm body, a 30 × 32 mm slide table with 4 × M3.
 - **Nozzle head:** the OUKEDA hollow-shaft NEMA 11.
-- **Paste head:** a NEMA 17 non-captive linear stepper (Tr8 × 8 screw through the motor, 31 mm M3 pattern 4.5 mm deep, Ø22 boss) pushing a 10 cc barrel.
+- **Paste head:** a NEMA 17 non-captive linear stepper (Tr8 × 2 screw through the motor, 2 mm lead; 31 mm M3 pattern 4.5 mm deep; Ø22 boss) pushing a 10 cc barrel.
 
 **Tips aligned.**
 - **Same line:** both tool axes sit 30 mm out from their carriage face. Bolt the two stages to the X carriage with their carriage faces in one plane, and both tips lie on one line along X.
@@ -233,9 +233,17 @@ If yours differ, change the parameters at the top of the file and export again.
 - **Holding:** the same screw holds itself (lead angle about 3°), so neither head drops when unpowered.
 - **Check the lead:** mark the screw, turn it once and measure the travel. Some sellers fit 4 mm-lead screws.
 
-**Paste volume per step with this motor.**
-- **Coarse steps:** with the 8 mm lead and a 16 mm bore, one full step pushes about 8 mm³ and one 1/16 microstep about 0.5 mm³. A 1 × 1 mm pad printed 0.1 mm thick needs about 0.1 mm³.
-- **Finer steps:** a 2 mm-lead screw, if the seller offers one for this motor, gives four times finer steps. A 3 or 5 cc barrel also helps.
+**Paste drive with the 2 mm lead.**
+- **Volume per step:** with a 16 mm bore (measure yours), one full step pushes about 2.0 mm³ and one 1/16 microstep about 0.13 mm³. A 1 × 1 mm pad printed 0.1 mm thick needs about 0.1 mm³, so a small pad is about one microstep. A 3 or 5 cc barrel gives finer steps still.
+- **Speed:** 2 mm per turn. The full 72 mm of pusher travel is 36 turns, about 4 s at 600 rpm.
+- **Holding:**
+  - The lead angle is about 5° (pitch diameter 7 mm), below the 6–14° friction angle of a screw in its nut.
+  - The screw therefore holds itself: paste pressure cannot push it back, and pressure stays in the barrel after a dot.
+  - Program a short pull-back after each dot so it doesn't ooze.
+- **Force:**
+  - The thrust is F = 2π·η·T / lead. With this motor's 0.38 N·m holding torque and a cautious η = 0.3, a stalled motor can push about 360 N.
+  - The printed parts are not in that load path: the barrel holder hangs on the four M3 screws.
+  - The barrel's plastic flange and walls are. Set the driver current low enough that a blocked needle stalls the motor before the barrel cracks.
 
 ### Paste drive (AFDE 42SH3402Y-200N)
 
