@@ -36,6 +36,7 @@ The layout follows the hand sketch (front and top views) and the photographed pa
 | `pnp_200.glb` | A colour glTF export from the viewer with the demo board populated and the panel labels as textures. It is Y-up, as the glTF format requires. |
 | `firmware/scale_axis/` | Arduino firmware for an optional closed-loop X or Y axis with a glass scale (see [Glass scales](#glass-scales-optional)). |
 | `print/z_heads*` | Printed holders for the nozzle head and the paste head, each on its own mini NEMA 11 Z stage, stages level and tips aligned: OpenSCAD source and one STL per part (see [Tool-head holders](#tool-head-holders-printed)). |
+| `print/psu_mount*` | Two printed clips that hold the 24 V supply on a 20-series extrusion (see [Power supply mount](#power-supply-mount-printed)). |
 
 The viewer and the SCAD file share the same parameter names and values. Both exports have the same bounding box to within 0.2 mm (the difference is in how each tool draws the curved hose).
 
@@ -253,6 +254,31 @@ If yours differ, change the parameters at the top of the file and export again.
   - The thrust is F = 2π·η·T / lead. With this motor's 0.38 N·m holding torque and a cautious η = 0.3, a stalled motor can push about 360 N.
   - The printed parts are not in that load path: the barrel holder hangs on the four M3 screws.
   - The barrel's plastic flange and walls are. Set the driver current low enough that a blocked needle stalls the motor before the barrel cracks.
+
+### Power supply mount (printed)
+
+![24 V supply on two clips on a 2040 post](images/psu-mount.png)
+
+`print/psu_mount.scad` holds the RS PRO 262-9111 supply (24 V, 6.5 A, 156 W) on any 20-series extrusion face.
+- **Case size:** 159 × 97 × 30 mm. RS lists the part as LRS-150-24; Mean Well's LRS-150-24 has the same case.
+- **No screws into the supply:** I could not get the drawing with its M3 hole positions, so the clips grip the case instead.
+
+**Parts.** Print one `psu_mount_clip_stop.stl` and one `psu_mount_clip.stl`.
+- **Material:** PETG or ASA, not PLA, because the case runs warm.
+- **Print orientation:** each prints standing on an end face with no supports.
+
+**Fitting it.**
+1. Drop an M5 T-nut into the slot for each clip (drop-in or hammer type, since the frame is already built).
+2. Bolt the stop clip where the supply's lower end will sit, and the plain clip about 110 mm above it, each with one M5 × 10 socket head. The head sits in a counterbore. A key on each clip's back sits in the slot and keeps the clips square.
+3. Press the supply in from the front. The side walls flex 2 mm and the lips catch the front edges.
+
+The stop clip carries the weight on two small corner tabs under the case's base edge. These reach only 4 mm up the end face, clear of the terminal block. Check this on yours.
+
+**Safety.**
+- **Earth the frame separately.** The plastic clips insulate the supply's metal case from the frame. Run a protective-earth wire from the supply's ⏚ terminal (or the mains earth) to the frame, using a ring lug under an extrusion bolt.
+- **Mains terminals:** keep the clear cover over them closed.
+- **Airflow:** the supply cools by convection. The clips cover only two 20 mm strips of the mesh, so leave the rest of the front face and the sides open.
+- **Location:** put it on an outside face of a post, away from the bed and the carriage.
 
 ### Paste drive (AFDE 42SH3402Y-200N)
 
