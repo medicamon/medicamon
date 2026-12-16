@@ -36,7 +36,7 @@ The layout follows the hand sketch (front and top views) and the photographed pa
 | `pnp_200.glb` | A colour glTF export from the viewer with the demo board populated and the panel labels as textures. It is Y-up, as the glTF format requires. |
 | `firmware/scale_axis/` | Arduino firmware for an optional closed-loop X or Y axis with a glass scale (see [Glass scales](#glass-scales-optional)). |
 | `print/z_heads*` | Printed holders for the nozzle head and the paste head, each on its own mini NEMA 11 Z stage, stages level and tips aligned: OpenSCAD source and one STL per part (see [Tool-head holders](#tool-head-holders-printed)). |
-| `print/psu_mount*` | Two printed clips that hold the 24 V supply on a 20-series extrusion (see [Power supply mount](#power-supply-mount-printed)). |
+| `print/psu_box*` | Closed printed box for the 24 V supply, mounted on a 20-series extrusion (see [Power supply box](#power-supply-box-printed)). |
 
 The viewer and the SCAD file share the same parameter names and values. Both exports have the same bounding box to within 0.2 mm (the difference is in how each tool draws the curved hose).
 
@@ -255,30 +255,46 @@ If yours differ, change the parameters at the top of the file and export again.
   - The printed parts are not in that load path: the barrel holder hangs on the four M3 screws.
   - The barrel's plastic flange and walls are. Set the driver current low enough that a blocked needle stalls the motor before the barrel cracks.
 
-### Power supply mount (printed)
+### Power supply box (printed)
 
-![24 V supply on two clips on a 2040 post](images/psu-mount.png)
+![Supply box, lid off](images/psu-box.png)
 
-`print/psu_mount.scad` holds the RS PRO 262-9111 supply (24 V, 6.5 A, 156 W) on any 20-series extrusion face.
+`print/psu_box.scad` is a closed box for the RS PRO 262-9111 supply (24 V, 6.5 A, 156 W).
 - **Case size:** 159 × 97 × 30 mm. RS lists the part as LRS-150-24; Mean Well's LRS-150-24 has the same case.
-- **No screws into the supply:** I could not get the drawing with its M3 hole positions, so the clips grip the case instead.
+- **Mounting:** two tabs on a 20-series extrusion. Mount it with the terminal end down.
 
-**Parts.** Print one `psu_mount_clip_stop.stl` and one `psu_mount_clip.stl`.
-- **Material:** PETG or ASA, not PLA, because the case runs warm.
-- **Print orientation:** each prints standing on an end face with no supports.
+**Touch protection.**
+- **Closed box:** the supply sits fully inside. The lid is held by 4 × M3 × 12 screws, so opening it needs a tool.
+- **Vents:** every vent is a 2.2 mm slot. A finger cannot get in, and neither can a 2.5 mm wire (the IP3X probe in IEC 60529).
+- **Lid joint:** a lip on the lid overlaps the walls, so there is no straight gap at the joint.
+- **Cable entries:** all cables come in through glands with strain relief.
+  - Mains cable: M16 gland in the bottom wall, on the L/N/⏚ side.
+  - 24 V cable: M16 gland on the other side.
+  - Frame earth wire: M12 gland in the side wall on the mains side.
+- **Separation:** a wall in the wiring space keeps the mains wires apart from the 24 V wires.
+- **Screws:** the frame screws (2 × M5 × 10, washer, T-nut) go through tabs outside the box, so no metal crosses into it.
 
-**Fitting it.**
-1. Drop an M5 T-nut into the slot for each clip (drop-in or hammer type, since the frame is already built).
-2. Bolt the stop clip where the supply's lower end will sit, and the plain clip about 110 mm above it, each with one M5 × 10 socket head. The head sits in a counterbore. A key on each clip's back sits in the slot and keeps the clips square.
-3. Press the supply in from the front. The side walls flex 2 mm and the lips catch the front edges.
+**Inside the box.**
+- **Supply location:** the supply stands on two rails, with side ribs centring it. Corner stops under its lower end sit below the height of the terminals.
+- **Air gaps:** about 4 mm runs along each side, 2 mm behind and 6 mm over the mesh, between the lower and upper vents.
+- **Lid ribs:** the lid's ribs press the supply onto its rails.
 
-The stop clip carries the weight on two small corner tabs under the case's base edge. These reach only 4 mm up the end face, clear of the terminal block. Check this on yours.
+**Printing.**
+- **Tray:** prints on its back. It is 234 mm long with the tabs, so the bed must be at least that long; tell me if yours is smaller and I'll split the tabs off.
+- **Lid:** prints on its outer face.
+- **No supports:** neither part needs them.
+- **Material:** PETG or ASA, or better a UL94 V-0 (flame-retardant) grade. Never PLA, which softens near 60 °C.
 
-**Safety.**
-- **Earth the frame separately.** The plastic clips insulate the supply's metal case from the frame. Run a protective-earth wire from the supply's ⏚ terminal (or the mains earth) to the frame, using a ring lug under an extrusion bolt.
-- **Mains terminals:** keep the clear cover over them closed.
-- **Airflow:** the supply cools by convection. The clips cover only two 20 mm strips of the mesh, so leave the rest of the front face and the sides open.
-- **Location:** put it on an outside face of a post, away from the bed and the carriage.
+**Wiring and safety.**
+1. **Mains:** use a 3-core cable with a moulded plug and a ferrule on each stripped end. The ⏚ terminal must go to the plug's earth: that earths the supply's metal case.
+2. **Frame earth:** run a green-yellow wire, at least as thick as the mains cable's earth core, from the ⏚ terminal out through the M12 gland to the frame. The anodising on the extrusions insulates, so use a serrated washer, or scrape bare metal under a ring lug.
+3. **Before mains goes on:** tighten every gland and fit all four lid screws. Set the output voltage (the ADJ pot) with the supply disconnected from the wall, or don't touch it.
+4. **If you load it near the full 6.5 A,** check the case temperature after an hour. The label rates it for 50 °C around the supply.
+
+**Measure first:**
+- Case size: the box allows 0.3 mm per side.
+- Divider position: set `DIV_X` halfway between the ⏚ and the first −V terminal. It is 8.5 mm from the centre in the photo, good to ±2 mm.
+- Gland hole sizes: they suit standard M16 × 1.5 and M12 × 1.5 glands with locknuts.
 
 ### Paste drive (AFDE 42SH3402Y-200N)
 
