@@ -7,7 +7,8 @@
 //   - back cover: four corner posts press the board forward (stick 1 mm foam pads on them),
 //     26 mm beside the board's left edge for the 4-pin XH plug, space behind the board,
 //     and a slot in the back that the plug fits through
-//   - bracket: bolts to the outer face of the right post (2 x M5 + T-nut, keyed in the slot);
+//   - bracket: bolts to the outer face of the right post through a 2020 straight connector
+//     (100 mm strip in the slot, 4 x M5 threaded holes at 10, 40, 60 and 90 mm);
 //     a C-channel arm holds the case beside the post with the screen facing the front;
 //     a matching slot in the arm lets the cable run inside the channel to the post
 //
@@ -19,7 +20,7 @@
 // Print without supports, PETG or PLA (no mains here):
 //   bezel: front face on the bed; back: back face on the bed; bracket: arm's front face on the bed.
 //
-// Screws: 2 x M5 x 10 + washer + T-nut (post), 2 x M4 x 14 + nut (case to arm),
+// Screws: 4 x M5 x 10 into the straight connector (post), 2 x M4 x 14 + nut (case to arm),
 //         4 x M3 x 25 (back cover to bezel, from behind, into the printed bosses).
 //
 // OpenSCAD 2021.01 or newer.
@@ -51,9 +52,9 @@ ARM_L = 108;
 ARM_H = 50;
 ARM_T = 5;
 FOOT_D = 30;          // foot across the post face (fits a 20 or a 40 face)
-KEY_W = 5.6;
-KEY_H = 1.5;
-M5_DZ = 24;           // T-nuts this far apart along the slot
+CONN_LEN = 100;       // 2020 straight connector in the post's slot
+CONN_HOLES = [-40, -10, 10, 40];   // its M5 holes at 10, 40, 60, 90 mm, from its centre
+GUSSET = 25;          // webs from the arm to the foot's ends
 
 /* [Hidden] */
 $fn = 48;
@@ -78,7 +79,7 @@ X_CABLE = -IN_L/2 + CONN_SPACE/2;             // back slot, centre of the cable 
 assert(PCB_X1 + 0.5 <= IN_L/2 - 2.5 - 3, "right bosses overlap the board");
 assert(ENGAGE >= 6 && ENGAGE <= SPLIT - 1.5, str("M3 engages ", ENGAGE, " mm in the bezel"));
 assert(DISP_X + ARM_HOLES[1] < ARM_L - 4 && DISP_X + ARM_HOLES[0] > ARM_T + 4, "M4 holes off the arm");
-assert(M5_DZ/2 + 4.25 < ARM_H/2 - ARM_T, "M5 heads hit the arm flanges");
+for (z=CONN_HOLES) assert(abs(z) + 4.25 < ARM_H/2 - ARM_T || abs(z) - 4.25 > ARM_H/2, "an M5 head lands on an arm flange");
 assert(DISP_X + X_CABLE - CABLE_SLOT[0]/2 > ARM_T + 2, "cable slot runs into the bracket foot");
 assert(DISP_X + X_CABLE + CABLE_SLOT[0]/2 < DISP_X + ARM_HOLES[0] - 8, "cable slot runs into an M4 boss");
 assert(CABLE_SLOT[1]/2 < ARM_H/2 - ARM_T - 1, "cable slot runs into the arm flanges");
@@ -144,11 +145,14 @@ module bracket() {
     union() {
       box([0, 0, -ARM_H/2], [ARM_L, ARM_T, ARM_H/2]);                        // arm front plate
       for (sz=[-1,1]) box([0, 0, sz > 0 ? ARM_H/2 - ARM_T : -ARM_H/2], [ARM_L, FOOT_D, sz > 0 ? ARM_H/2 : -ARM_H/2 + ARM_T]);   // flanges
-      box([0, 0, -ARM_H/2], [ARM_T, FOOT_D, ARM_H/2]);                        // foot on the post
-      box([-KEY_H, FOOT_D/2 - KEY_W/2, -ARM_H/2], [E, FOOT_D/2 + KEY_W/2, ARM_H/2]);   // key in the slot
+      box([0, 0, -CONN_LEN/2], [ARM_T, FOOT_D, CONN_LEN/2]);                  // foot on the post, as long as the connector
+      // webs in the plane of the arm's front plate, tying the foot's ends to the arm
+      for (sz=[-1,1]) mirror([0, 0, sz < 0 ? 1 : 0]) translate([0, ARM_T, 0]) rotate([90, 0, 0])
+        linear_extrude(ARM_T) polygon([[0, ARM_H/2 - E], [0, CONN_LEN/2], [ARM_T, CONN_LEN/2], [GUSSET, ARM_H/2 - E]]);
     }
-    for (sz=[-1,1]) translate([-KEY_H - 1, FOOT_D/2, sz*M5_DZ/2]) rotate([0, 90, 0])
-      linear_extrude(ARM_T + KEY_H + 2) hull() { circle(d=5.5); translate([0, 2.75*sqrt(2) - 0.01]) square(0.02, center=true); }   // point up as printed
+    // M5 into the straight connector; no key, as the connector's rib fills the slot opening
+    for (z=CONN_HOLES) translate([-1, FOOT_D/2, z]) rotate([0, 90, 0])
+      linear_extrude(ARM_T + 2) hull() { circle(d=5.5); translate([0, 2.75*sqrt(2) - 0.01]) square(0.02, center=true); }   // point up as printed
     for (x=ARM_HOLES) translate([DISP_X + x, -1, 0]) rotate([-90, 0, 0]) cylinder(d=4.4, h=ARM_T + 2, $fn=20);
     cable_slot(DISP_X + X_CABLE, -1, ARM_T + 1);   // lines up with the case's back slot
   }
@@ -166,6 +170,11 @@ module post2040(len) color([0.12, 0.12, 0.13]) translate([-20, FOOT_D/2 - 10, -l
   cube([20, 40, len]);
   for (y=[10, 30]) translate([17.8, y - 3, -1]) cube([3, 6, len + 2]);
 }
+// 2020 straight connector in the slot: 6 mm rib in the opening, 10 mm wide under the lips, 5 mm thick
+module connector() color([0.06, 0.06, 0.07]) translate([0, FOOT_D/2, 0]) {
+  box([-1.8 - 4, -5, -CONN_LEN/2], [-1.8, 5, CONN_LEN/2]);
+  box([-1.8, -3, -CONN_LEN/2], [-0.8, 3, CONN_LEN/2]);
+}
 module case_at_arm(gap=0) translate([DISP_X, -DEPTH - gap, 0]) {
   color([0.20, 0.22, 0.25]) back();
   display();
@@ -173,6 +182,7 @@ module case_at_arm(gap=0) translate([DISP_X, -DEPTH - gap, 0]) {
 }
 module assembly(open=false) {
   post2040(160);
+  connector();
   color([0.93, 0.45, 0.12]) bracket();
   case_at_arm(open ? 25 : 0);
 }

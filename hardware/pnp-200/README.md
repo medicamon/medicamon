@@ -313,10 +313,10 @@ If yours differ, change the parameters at the top of the file and export again.
 |---|---|---|
 | `nextion_case_bezel` | Front face on the bed | Window over the visual area (the whole touch area is open); stops locate the board's cable-side edge |
 | `nextion_case_back` | Back face on the bed | Four corner posts press the board forward. Stick a 1 mm foam pad on each to take up tolerance. Leaves 26 mm beside the board's left edge for the 4-pin XH plug, 18 mm behind the board, and a 9 × 15 mm slot in the back that the plug fits through. |
-| `nextion_case_bracket` | Arm's front face on the bed | Bolts to the post's outer face. A key on the foot sits in the slot, and a C-channel arm holds the case. A matching slot in the arm lets the cable run inside the channel to the post and on to the microcontroller. |
+| `nextion_case_bracket` | Arm's front face on the bed | Bolts to the post's outer face through a 2020 straight connector in the slot. The 100 mm foot matches the connector's four M5 holes (at 10, 40, 60 and 90 mm). A C-channel arm holds the case, and a matching slot in the arm lets the cable run inside the channel to the post and on to the microcontroller. |
 
 **Screws.**
-- **Bracket to post:** 2 × M5 × 10 with washers and T-nuts, 24 mm apart in one slot.
+- **Bracket to post:** 4 × M5 × 10 into the 2020 straight connector (the screws that come with it). The connector's 6 mm rib fills the slot opening, so the foot has no key.
 - **Case to arm:** 2 × M4 × 14 from inside the arm, into M4 nuts dropped into the back cover's bosses.
 - **Back cover to bezel:** 4 × M3 × 25 from behind, into the bezel's printed bosses (8 mm of thread).
 
