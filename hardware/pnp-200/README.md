@@ -37,6 +37,7 @@ The layout follows the hand sketch (front and top views) and the photographed pa
 | `firmware/scale_axis/` | Arduino firmware for an optional closed-loop X or Y axis with a glass scale (see [Glass scales](#glass-scales-optional)). |
 | `print/z_heads*` | Printed holders for the nozzle head and the paste head, each on its own mini NEMA 11 Z stage, stages level and tips aligned: OpenSCAD source and one STL per part (see [Tool-head holders](#tool-head-holders-printed)). |
 | `print/psu_box*` | Closed printed box for the 24 V supply, mounted on a 20-series extrusion (see [Power supply box](#power-supply-box-printed)). |
+| `print/nextion_case*` | Case and side bracket for the Nextion 4.3" capacitive touch display (see [Display case](#display-case-printed)). |
 
 The viewer and the SCAD file share the same parameter names and values. Both exports have the same bounding box to within 0.2 mm (the difference is in how each tool draws the curved hose).
 
@@ -295,6 +296,34 @@ If yours differ, change the parameters at the top of the file and export again.
 - Case size: the box allows 0.3 mm per side.
 - Divider position: set `DIV_X` halfway between the ⏚ and the first −V terminal. It is 8.5 mm from the centre in the photo, good to ±2 mm.
 - Gland hole sizes: they suit standard M16 × 1.5 and M12 × 1.5 glands with locknuts.
+
+### Display case (printed)
+
+![Nextion case and bracket, exploded](images/nextion-case.png)
+
+`print/nextion_case.scad` holds the Nextion NX4827P043-011C, the 4.3" capacitive Intelligent-series display. It mounts beside the right post, screen facing the front.
+- **Display (Nextion datasheet):**
+  - Board 120 × 74 mm, 6.6 mm thick.
+  - Visual area 105.5 × 67.2 mm; active (touch) area 95.04 × 53.86 mm.
+- **No screws through the display:** I could not get the drawing with its mounting-hole positions, so the case clamps the board by its edges and corners.
+
+**Parts.** Each prints without supports. There is no mains voltage here, so PETG or PLA is fine.
+
+| STL | Print orientation | What it does |
+|---|---|---|
+| `nextion_case_bezel` | Front face on the bed | Window over the visual area (the whole touch area is open); stops locate the board's cable-side edge |
+| `nextion_case_back` | Back face on the bed | Four corner posts press the board forward. Stick a 1 mm foam pad on each to take up tolerance. Leaves 18 mm behind the board for the 4-pin plug, and a cable hole in the bottom wall on the post side. |
+| `nextion_case_bracket` | Arm's front face on the bed | Bolts to the post's outer face. A key on the foot sits in the slot, and a C-channel arm holds the case. |
+
+**Screws.**
+- **Bracket to post:** 2 × M5 × 10 with washers and T-nuts, 24 mm apart in one slot.
+- **Case to arm:** 2 × M4 × 14 from inside the arm, into M4 nuts dropped into the back cover's bosses.
+- **Back cover to bezel:** 4 × M3 × 25 from behind, into the bezel's printed bosses (8 mm of thread).
+
+**Notes.**
+- **Position:** the case centre sits 60 mm out from the post's outer face (`DISP_X`). Its left edge reaches 13 mm in front of the post; raise `DISP_X` (and `ARM_L`) to clear the post completely.
+- **Firmware updates:** the microSD slot is closed in, so load new HMI files over the 4-pin serial cable.
+- **Measure first:** the glass-to-board-back thickness (`STACK_T`, 6.6 mm) and the window position. The window assumes the visual area is centred on the board.
 
 ### Paste drive (AFDE 42SH3402Y-200N)
 
