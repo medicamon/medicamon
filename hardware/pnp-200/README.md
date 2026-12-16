@@ -312,8 +312,8 @@ If yours differ, change the parameters at the top of the file and export again.
 | STL | Print orientation | What it does |
 |---|---|---|
 | `nextion_case_bezel` | Front face on the bed | Window over the visual area (the whole touch area is open); stops locate the board's cable-side edge |
-| `nextion_case_back` | Back face on the bed | Four corner posts press the board forward. Stick a 1 mm foam pad on each to take up tolerance. Leaves 18 mm behind the board for the 4-pin plug, and a cable hole in the bottom wall on the post side. |
-| `nextion_case_bracket` | Arm's front face on the bed | Bolts to the post's outer face. A key on the foot sits in the slot, and a C-channel arm holds the case. |
+| `nextion_case_back` | Back face on the bed | Four corner posts press the board forward. Stick a 1 mm foam pad on each to take up tolerance. Leaves 26 mm beside the board's left edge for the 4-pin XH plug, 18 mm behind the board, and a 9 × 15 mm slot in the back that the plug fits through. |
+| `nextion_case_bracket` | Arm's front face on the bed | Bolts to the post's outer face. A key on the foot sits in the slot, and a C-channel arm holds the case. A matching slot in the arm lets the cable run inside the channel to the post and on to the microcontroller. |
 
 **Screws.**
 - **Bracket to post:** 2 × M5 × 10 with washers and T-nuts, 24 mm apart in one slot.
@@ -321,7 +321,8 @@ If yours differ, change the parameters at the top of the file and export again.
 - **Back cover to bezel:** 4 × M3 × 25 from behind, into the bezel's printed bosses (8 mm of thread).
 
 **Notes.**
-- **Position:** the case centre sits 60 mm out from the post's outer face (`DISP_X`). Its left edge reaches 13 mm in front of the post; raise `DISP_X` (and `ARM_L`) to clear the post completely.
+- **Position:** the case centre sits 80 mm out from the post's outer face (`DISP_X`), so it clears the post completely.
+- **Cable:** it leaves the board's left edge (seen from the front), goes out through the back slot and into the arm, and runs along the arm's channel to the post.
 - **Firmware updates:** the microSD slot is closed in, so load new HMI files over the 4-pin serial cable.
 - **Measure first:** the glass-to-board-back thickness (`STACK_T`, 6.6 mm) and the window position. The window assumes the visual area is centred on the board.
 

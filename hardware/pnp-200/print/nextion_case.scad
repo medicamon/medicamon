@@ -5,14 +5,16 @@
 // does not depend on the mounting-hole positions.
 //   - bezel: window over the visual area, holds the board's front
 //   - back cover: four corner posts press the board forward (stick 1 mm foam pads on them),
-//     space behind the board for the 4-pin cable, cable hole in the bottom wall
+//     26 mm beside the board's left edge for the 4-pin XH plug, space behind the board,
+//     and a slot in the back that the plug fits through
 //   - bracket: bolts to the outer face of the right post (2 x M5 + T-nut, keyed in the slot);
-//     a C-channel arm holds the case beside the post with the screen facing the front
+//     a C-channel arm holds the case beside the post with the screen facing the front;
+//     a matching slot in the arm lets the cable run inside the channel to the post
 //
 // Frame (machine directions): X to the right, Y toward the back, Z up.
 // Bracket: X = 0 on the post's outer face, Y = 0 on the arm's front face, Z = 0 at its centre.
 // Case: front face at Y = 0, X = 0 at its centre (seen from the front, +X is right).
-// The cable side (extra space, cable hole) is on the -X side, toward the post.
+// The cable side (extra space, back slot) is on the -X side, toward the post.
 //
 // Print without supports, PETG or PLA (no mains here):
 //   bezel: front face on the bed; back: back face on the bed; bracket: arm's front face on the bed.
@@ -38,13 +40,14 @@ FOAM = 1;             // foam pad thickness on the corner posts
 WALL = 2.5;
 FRONT_T = 2.5;
 BACK_T = 3;
-CONN_SPACE = 14;      // room beside the board for the 4-pin plug and cable (-X side)
+CONN_SPACE = 26;      // room beside the board's left edge for the 4-pin XH plug and its bend (-X side)
 SIDE_SPACE = 6;       // other side
 BACK_SPACE = 18;      // room behind the board
+CABLE_SLOT = [9, 15]; // back slot, X x Z: an XH 4-pin plug (about 12.4 x 5.8 mm) passes through
 
 /* [Bracket] */
-DISP_X = 60;          // case centre, from the post's outer face
-ARM_L = 90;
+DISP_X = 80;          // case centre, from the post's outer face (the case clears the post)
+ARM_L = 108;
 ARM_H = 50;
 ARM_T = 5;
 FOOT_D = 30;          // foot across the post face (fits a 20 or a 40 face)
@@ -69,20 +72,26 @@ SCREWS = [for (sx=[-1,1], sz=[-1,1]) [sx*(IN_L/2 - 2.5), sz*(IN_W/2 - 2.5)]];
 M3_LEN = 25;
 M3_CB = 3.2;
 ENGAGE = M3_LEN - (DEPTH - M3_CB - SPLIT);
-ARM_HOLES = [-25, 25];                        // M4, along X in the case
+ARM_HOLES = [-22, 22];                        // M4, along X in the case
+X_CABLE = -IN_L/2 + CONN_SPACE/2;             // back slot, centre of the cable space
 
 assert(PCB_X1 + 0.5 <= IN_L/2 - 2.5 - 3, "right bosses overlap the board");
 assert(ENGAGE >= 6 && ENGAGE <= SPLIT - 1.5, str("M3 engages ", ENGAGE, " mm in the bezel"));
 assert(DISP_X + ARM_HOLES[1] < ARM_L - 4 && DISP_X + ARM_HOLES[0] > ARM_T + 4, "M4 holes off the arm");
 assert(M5_DZ/2 + 4.25 < ARM_H/2 - ARM_T, "M5 heads hit the arm flanges");
+assert(DISP_X + X_CABLE - CABLE_SLOT[0]/2 > ARM_T + 2, "cable slot runs into the bracket foot");
+assert(DISP_X + X_CABLE + CABLE_SLOT[0]/2 < DISP_X + ARM_HOLES[0] - 8, "cable slot runs into an M4 boss");
+assert(CABLE_SLOT[1]/2 < ARM_H/2 - ARM_T - 1, "cable slot runs into the arm flanges");
 
 echo(str("Case ", OUT_L, " x ", OUT_W, " x ", DEPTH, " mm; window ", VIS_L, " x ", VIS_W,
          " mm; M3 x ", M3_LEN, " engages ", ENGAGE, " mm"));
 echo(str("Screen spans ", DISP_X - OUT_L/2, " to ", DISP_X + OUT_L/2, " mm from the post's outer face, ",
-         DEPTH + 0, " mm in front of the arm"));
+         DEPTH + 0, " mm in front of the arm; cable slot at ", DISP_X + X_CABLE, " mm"));
 
 module box(p0, p1) translate(p0) cube([p1[0]-p0[0], p1[1]-p0[1], p1[2]-p0[2]]);
 module ycyl(x, z, d, y0, y1) translate([x, y1, z]) rotate([90, 0, 0]) cylinder(d=d, h=y1 - y0);
+// Rounded slot through a plate along Y, long side vertical (Z)
+module cable_slot(x, y0, y1) hull() for (sz=[-1,1]) ycyl(x, sz*(CABLE_SLOT[1] - CABLE_SLOT[0])/2, CABLE_SLOT[0], y0, y1);
 
 // =================================================================== bezel
 module bezel() {
@@ -125,8 +134,7 @@ module back() {
       ycyl(x, 0, 4.4, yb - 6, DEPTH + 1, $fn=20);
       translate([x, yb - 5 - 1, 0]) rotate([-90, 0, 0]) cylinder(d=7.4/cos(30), h=3.4 + 1, $fn=6);   // M4 nut pocket
     }
-    // cable hole in the bottom wall, cable side
-    translate([PCB_X0 - 3.5, (SPLIT + yb)/2, -OUT_W/2 - 1]) cylinder(d=7, h=WALL + 2);
+    cable_slot(X_CABLE, yb - 1, DEPTH + 1);   // the cable leaves through the back, into the arm
   }
 }
 
@@ -142,6 +150,7 @@ module bracket() {
     for (sz=[-1,1]) translate([-KEY_H - 1, FOOT_D/2, sz*M5_DZ/2]) rotate([0, 90, 0])
       linear_extrude(ARM_T + KEY_H + 2) hull() { circle(d=5.5); translate([0, 2.75*sqrt(2) - 0.01]) square(0.02, center=true); }   // point up as printed
     for (x=ARM_HOLES) translate([DISP_X + x, -1, 0]) rotate([-90, 0, 0]) cylinder(d=4.4, h=ARM_T + 2, $fn=20);
+    cable_slot(DISP_X + X_CABLE, -1, ARM_T + 1);   // lines up with the case's back slot
   }
 }
 
