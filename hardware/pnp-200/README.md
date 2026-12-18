@@ -289,7 +289,9 @@ If yours differ, change the parameters at the top of the file and export again.
 
 **Wiring and safety.**
 1. **Mains:** use a 3-core cable with a moulded plug and a ferrule on each stripped end. The ⏚ terminal must go to the plug's earth: that earths the supply's metal case.
-2. **Frame earth:** run a green-yellow wire, at least as thick as the mains cable's earth core, from the ⏚ terminal out through the M12 gland to the frame. The anodising on the extrusions insulates, so use a serrated washer, or scrape bare metal under a ring lug.
+2. **Frame earth:** run a green-yellow wire, at least as thick as the mains cable's earth core, from the ⏚ terminal out through the M12 gland to the left post, the extrusion the box screws into. The anodising on the extrusions insulates, so put a ring lug under a screw with a serrated washer, or under a screw tapped into the post's end bore.
+   - The base is wood, so this wire is the frame's only path to earth. Without it, a fault on the box screws would leave the frame live and nothing would trip.
+   - Check it with a multimeter, plug unplugged: from the plug's earth pin to bare metal on the left post (a tapped end bore or a screw head) should read close to 0 Ω.
 3. **Before mains goes on:** tighten every gland and fit all four lid screws. Set the output voltage (the ADJ pot) with the supply disconnected from the wall, or don't touch it.
 4. **If you load it near the full 6.5 A,** check the case temperature after an hour. The label rates it for 50 °C around the supply.
 
