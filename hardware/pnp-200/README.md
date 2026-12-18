@@ -326,6 +326,27 @@ If yours differ, change the parameters at the top of the file and export again.
 - **Firmware updates:** the microSD slot is closed in, so load new HMI files over the 4-pin serial cable.
 - **Measure first:** the glass-to-board-back thickness (`STACK_T`, 6.6 mm) and the window position. The window assumes the visual area is centred on the board.
 
+### Screws for the printed parts
+
+Use socket head cap screws (ISO 4762 / DIN 912), stainless A2 or black steel 8.8. The counterbores in the parts are sized for their 5.5 mm M3 heads.
+- **Into the printed bosses:** the 2.6 mm holes take a plain M3 machine screw, which cuts its own thread. That is fine for lids opened now and then.
+- **If you will open the supply box often,** use M3 heat-set inserts instead. Set `BOSS_HOLE` to the insert maker's hole size, and use shorter screws.
+
+| Qty | Screw | Where |
+|---|---|---|
+| 4 | M3 × 12 | Supply box: lid to tray |
+| 4 | M3 × 25 | Display case: back cover to bezel, from behind |
+| 4 | M3 × 25 | Paste head: barrel holder and shelf into the motor |
+| 8 | M3 × 6 | Nozzle holder and paste column to the Z-stage carriages (4 each) |
+| 1 | M3 × 10 | Paste key: pinch screw on the lead screw |
+| 4 | M2.5 × 6 | Nozzle motor to its holder |
+| 2 + 2 | M4 × 14 + M4 hex nut | Display case to the bracket arm |
+| 2 + 2 + 2 | M5 × 10 + M5 washer + 20-series M5 T-nut (drop-in or hammer) | Supply box tabs to the frame |
+| 4 | M5 × 10 (supplied with the connector) | Display bracket into the 2020 straight connector |
+| 2 + 1 | M16 × 1.5 and M12 × 1.5 cable glands with locknuts | Supply box cable entries |
+
+Also stick four 1 mm foam pads on the display case's corner posts.
+
 ### Paste drive (AFDE 42SH3402Y-200N)
 
 This is a NEMA 17 non-captive linear stepper: the nut is inside the motor and the lead screw passes through it. It stands on a bracket above the 10 cc barrel and pushes the plunger. This is positive-displacement dispensing: the motor pushes out a fixed volume, so the amount does not depend on paste viscosity or on how full the syringe is.
