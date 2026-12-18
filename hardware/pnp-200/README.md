@@ -71,6 +71,8 @@ The nozzle, syringe and top camera all point down onto one line, the **tool line
 - **Bed:** a 140 × 186 × 6 mm plate. It holds:
   - A 100 × 80 mm board pocket at the front, centred at bed Y = −48.
   - Six 130 mm strips of 8 mm tape at the back, on a 13 mm pitch starting at bed Y = +20. Each strip has 32 pockets at 4 mm. The pick end is on the left and the sprocket holes face the back.
+  - **Material:** cast aluminium tooling plate (MIC-6, or cast 5083 plate in Europe), about 0.42 kg. Steel would weigh about 1.23 kg, three times as much, on the axis whose acceleration matters most. Cast plate stays flat when the pocket is milled; rolled plate can bow.
+  - **Static earth:** run a fine-stranded flexible wire (about 0.5 mm², silicone insulated) from a screw in a tapped hole in the bed to the frame earth point on the left post. Leave a slack loop for the 200 mm travel. The rail carriages can't be the earth path: their balls run in grease, and the rails sit on anodised risers.
 - **Tool offsets in X:** nozzle +40 mm, top camera 0, syringe −40 mm.
 - **Vision:**
   - A down-looking camera on the head finds the fiducials and tape pockets.
