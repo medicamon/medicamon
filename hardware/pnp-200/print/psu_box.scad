@@ -1,4 +1,5 @@
-// PnP-200: closed printed box for the 24 V supply, mounted on a 20-series extrusion
+// PnP-200: closed printed box for the 24 V supply, mounted on a 20-series extrusion through a
+// 2020 straight connector (100 mm strip in the slot, 4 x M5 holes at 10, 40, 60 and 90 mm)
 //
 // Supply: RS PRO 262-9111, 24 V 6.5 A 156 W, 159 x 97 x 30 mm (LRS-150-24 case).
 // Terminals L, N, PE, -V, -V, +V, +V along one end; mount the box with that end down.
@@ -9,7 +10,8 @@
 //   - the lid has a lip that overlaps the walls, so there is no straight gap at the joint
 //   - cables enter through glands with strain relief: M16 mains, M16 DC, M12 for the frame earth
 //   - a wall in the wiring space keeps the mains wires (L, N, PE) apart from the 24 V wires
-//   - the frame screws go through tabs outside the box, nothing metal crosses into it
+//   - the 4 frame screws (M5 button heads) sit under the supply's earthed base, far from the
+//     terminals; they are at frame potential, so the frame must be bonded to earth
 //
 // Frame: X across the box, Y out from the extrusion face, Z along the extrusion, Z = 0 at the
 // outer face of the wiring end (bottom). Facing the lid, +X is on your left; the mains
@@ -33,10 +35,10 @@ DIV_X = 8.5;          // divider between the PE and the first -V terminal (from 
 
 /* [Box] */
 WALL = 3;
-BACK_T = 4;
+BACK_T = 5;           // 5 mm under the M5 heads, so M5 x 10 reaches 5 mm into the connector
 LID_T = 3;
 SIDE_GAP = 4;         // air along the supply's perforated sides
-RAIL_H = 2;           // air behind the supply's base
+RAIL_H = 4;           // air behind the supply's base; also clears the M5 button heads
 FRONT_GAP = 6;        // air over the mesh
 COMP = 34;            // wiring space below the terminals
 TOP_GAP = 8;          // hot air space above the supply
@@ -48,9 +50,9 @@ M16_HOLE = 16.4;      // M16 x 1.5 cable gland, locknut inside
 M12_HOLE = 12.4;      // M12 x 1.5 cable gland
 MAINS_X = 30;
 DC_X = -27;
-TAB_LEN = 13;         // mounting tab beyond each end
-TAB_W = 30;
+CONN_HOLES = [-40, -10, 10, 40];   // straight connector's M5 holes, from its centre (= box centre)
 M5_D = 5.5;
+M5_HEAD = [9.5, 2.75];               // ISO 7380 button head: diameter, height
 BOSS_D = 7;
 BOSS_HOLE = 2.6;      // M3 self-tapping into the print; use your insert's hole size for heat-set inserts
 
@@ -75,9 +77,12 @@ assert(abs(MAINS_X) + 12 < IN_W/2 - BOSS_D, "mains gland nut runs into a lid bos
 assert(GLAND_Y + 12 < DIV_TOP + 4, "gland nut too close to the lid");
 assert(SLOT < 2.5, "vent slots must stay below 2.5 mm");
 
-echo(str("Box ", OUT_W, " x ", TRAY_H + LID_T, " x ", OUT_L, " mm (X x Y x Z), ", OUT_L + 2*TAB_LEN,
-         " mm long with the mounting tabs: the tray needs a bed at least that long"));
-echo(str("Screws: 2 x M5 x 10 + washer + T-nut (frame), 4 x M3 x 12 (lid)"));
+assert(BACK_T + M5_HEAD[1] <= PSU_Y0 - 0.5, "M5 heads touch the supply's base");
+assert(OUT_L/2 + CONN_HOLES[0] - M5_HEAD[0]/2 > PSU_Z0 + 2, "an M5 head lands in the wiring space");
+assert(M5_HEAD[0]/2 < PSU_W/2 - 15 - 2.5, "M5 heads run into the rails");
+
+echo(str("Box ", OUT_W, " x ", TRAY_H + LID_T, " x ", OUT_L, " mm (X x Y x Z); the tray needs a bed ", OUT_L, " mm long"));
+echo(str("Screws: 4 x M5 x 10 button head (ISO 7380) into the straight connector, 4 x M3 x 12 (lid)"));
 
 module box(p0, p1) translate(p0) cube([p1[0]-p0[0], p1[1]-p0[1], p1[2]-p0[2]]);
 
@@ -89,9 +94,6 @@ module tray() {
         box([-OUT_W/2, 0, 0], [OUT_W/2, TRAY_H, OUT_L]);
         box([-IN_W/2, BACK_T, WALL], [IN_W/2, TRAY_H + 1, WALL + IN_L]);
       }
-      // mounting tabs, outside the box at both ends
-      box([-TAB_W/2, 0, -TAB_LEN], [TAB_W/2, BACK_T, E]);
-      box([-TAB_W/2, 0, OUT_L - E], [TAB_W/2, BACK_T, OUT_L + TAB_LEN]);
       // rails under the supply
       for (s=[-1,1]) box([s*(PSU_W/2 - 15) - 2.5, BACK_T - E, PSU_Z0], [s*(PSU_W/2 - 15) + 2.5, PSU_Y0, PSU_Z0 + PSU_L]);
       // side ribs that centre the supply
@@ -105,8 +107,8 @@ module tray() {
       // lid screw bosses in the four corners
       for (b=BOSSES) translate([b[0], BACK_T - E, b[1]]) rotate([-90, 0, 0]) cylinder(d=BOSS_D, h=IN_H + E);
     }
-    // frame screws in the tabs
-    for (z=[-TAB_LEN/2, OUT_L + TAB_LEN/2]) translate([0, -1, z]) rotate([-90, 0, 0]) cylinder(d=M5_D, h=BACK_T + 2);
+    // frame screws into the straight connector, centred on the box, under the supply
+    for (z=CONN_HOLES) translate([0, -1, OUT_L/2 + z]) rotate([-90, 0, 0]) cylinder(d=M5_D, h=BACK_T + 2);
     // glands: mains and DC in the bottom wall, frame earth in the +X wall (mains side)
     for (x=[MAINS_X, DC_X]) translate([x, GLAND_Y, -1]) cylinder(d=M16_HOLE, h=WALL + 2);
     translate([OUT_W/2 - WALL - 1, GLAND_Y, WALL + COMP/2]) rotate([0, 90, 0]) cylinder(d=M12_HOLE, h=WALL + 2);
@@ -149,6 +151,13 @@ module ext2040(len) color([0.12, 0.12, 0.13]) difference() {
   for (y=[-10, -30]) translate([8.5, y - 3, -1]) cube([2.5, 6, len + 2]);
   translate([-3, -1.8, -1]) cube([6, 2, len + 2]);
 }
+// 2020 straight connector in the slot: 6 mm rib in the opening, 10 mm wide under the lips, 5 mm thick
+module connector() color([0.6, 0.62, 0.65]) translate([0, 0, OUT_L/2]) {
+  box([-5, -5.8, -50], [5, -1.8, 50]);
+  box([-3, -1.8, -50], [3, -0.8, 50]);
+}
+module m5_heads() color([0.75, 0.76, 0.78]) for (z=CONN_HOLES)
+  translate([0, BACK_T, OUT_L/2 + z]) rotate([-90, 0, 0]) cylinder(d=M5_HEAD[0], h=M5_HEAD[1]);
 module psu() {
   color([0.75, 0.76, 0.78]) box([-PSU_W/2, PSU_Y0, PSU_Z0], [PSU_W/2, PSU_YF, PSU_Z0 + PSU_L]);
   color([0.2, 0.2, 0.22]) box([-PSU_W/2 + 8, PSU_YF - 12, PSU_Z0 - 0.5], [PSU_W/2 - 14, PSU_YF + 0.6, PSU_Z0 + 12]);
@@ -158,8 +167,10 @@ module glands() color([0.25, 0.25, 0.27]) {
   translate([OUT_W/2, GLAND_Y, WALL + COMP/2]) rotate([0, 90, 0]) cylinder(d=15, h=11, $fn=6);
 }
 module assembly(open=false) {
-  translate([0, 0, -40]) ext2040(OUT_L + 2*TAB_LEN + 50);
+  translate([0, 0, -40]) ext2040(OUT_L + 80);
+  connector();
   color([0.93, 0.45, 0.12]) tray();
+  m5_heads();
   psu();
   glands();
   color([0.98, 0.62, 0.25]) translate([open ? OUT_W + 20 : 0, 0, 0]) lid();

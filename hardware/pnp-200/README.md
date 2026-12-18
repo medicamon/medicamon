@@ -36,7 +36,7 @@ The layout follows the hand sketch (front and top views) and the photographed pa
 | `pnp_200.glb` | A colour glTF export from the viewer with the demo board populated and the panel labels as textures. It is Y-up, as the glTF format requires. |
 | `firmware/scale_axis/` | Arduino firmware for an optional closed-loop X or Y axis with a glass scale (see [Glass scales](#glass-scales-optional)). |
 | `print/z_heads*` | Printed holders for the nozzle head and the paste head, each on its own mini NEMA 11 Z stage, stages level and tips aligned: OpenSCAD source and one STL per part (see [Tool-head holders](#tool-head-holders-printed)). |
-| `print/psu_box*` | Closed printed box for the 24 V supply, mounted on a 20-series extrusion (see [Power supply box](#power-supply-box-printed)). |
+| `print/psu_box*` | Closed printed box for the 24 V supply, bolted to a 20-series extrusion through a 2020 straight connector (see [Power supply box](#power-supply-box-printed)). |
 | `print/nextion_case*` | Case and side bracket for the Nextion 4.3" capacitive touch display (see [Display case](#display-case-printed)). |
 
 The viewer and the SCAD file share the same parameter names and values. Both exports have the same bounding box to within 0.2 mm (the difference is in how each tool draws the curved hose).
@@ -262,7 +262,8 @@ If yours differ, change the parameters at the top of the file and export again.
 
 `print/psu_box.scad` is a closed box for the RS PRO 262-9111 supply (24 V, 6.5 A, 156 W).
 - **Case size:** 159 × 97 × 30 mm. RS lists the part as LRS-150-24; Mean Well's LRS-150-24 has the same case.
-- **Mounting:** two tabs on a 20-series extrusion. Mount it with the terminal end down.
+- **Mounting:** on the left post's outer face, through a 2020 straight connector in the slot, the same part as the display bracket. Four M5 holes in the back, centred on the box, match the connector's holes at 10, 40, 60 and 90 mm. The connector's 6 mm rib fills the slot opening. Mount it with the terminal end down.
+- **Size:** 111.6 × 48.3 × 207.6 mm with the lid.
 
 **Touch protection.**
 - **Closed box:** the supply sits fully inside. The lid is held by 4 × M3 × 12 screws, so opening it needs a tool.
@@ -273,15 +274,15 @@ If yours differ, change the parameters at the top of the file and export again.
   - 24 V cable: M16 gland on the other side.
   - Frame earth wire: M12 gland in the side wall on the mains side.
 - **Separation:** a wall in the wiring space keeps the mains wires apart from the 24 V wires.
-- **Screws:** the frame screws (2 × M5 × 10, washer, T-nut) go through tabs outside the box, so no metal crosses into it.
+- **Frame screws:** 4 × M5 × 10 **button head** (ISO 7380) go from inside, through the 5 mm back, into the connector. Their heads sit under the supply's base, 0.75 mm clear of it and far from the terminals. They touch the frame, so the frame earth below is required.
 
 **Inside the box.**
-- **Supply location:** the supply stands on two rails, with side ribs centring it. Corner stops under its lower end sit below the height of the terminals.
-- **Air gaps:** about 4 mm runs along each side, 2 mm behind and 6 mm over the mesh, between the lower and upper vents.
+- **Supply location:** the supply stands on two 4 mm rails, which clear the M5 heads, with side ribs centring it. Corner stops under its lower end sit below the height of the terminals.
+- **Air gaps:** about 4 mm runs along each side, 4 mm behind and 6 mm over the mesh, between the lower and upper vents.
 - **Lid ribs:** the lid's ribs press the supply onto its rails.
 
 **Printing.**
-- **Tray:** prints on its back. It is 234 mm long with the tabs, so the bed must be at least that long; tell me if yours is smaller and I'll split the tabs off.
+- **Tray:** prints on its back. It is 208 mm long, so it fits a 220 mm bed.
 - **Lid:** prints on its outer face.
 - **No supports:** neither part needs them.
 - **Material:** PETG or ASA, or better a UL94 V-0 (flame-retardant) grade. Never PLA, which softens near 60 °C.
@@ -296,6 +297,7 @@ If yours differ, change the parameters at the top of the file and export again.
 - Case size: the box allows 0.3 mm per side.
 - Divider position: set `DIV_X` halfway between the ⏚ and the first −V terminal. It is 8.5 mm from the centre in the photo, good to ±2 mm.
 - Gland hole sizes: they suit standard M16 × 1.5 and M12 × 1.5 glands with locknuts.
+- Connector screws: if the ones supplied with the connector are socket cap heads (5 mm tall), buy ISO 7380 button heads. A cap head would touch the supply's base.
 
 ### Display case (printed)
 
@@ -341,7 +343,7 @@ Use socket head cap screws (ISO 4762 / DIN 912), stainless A2 or black steel 8.8
 | 1 | M3 × 10 | Paste key: pinch screw on the lead screw |
 | 4 | M2.5 × 6 | Nozzle motor to its holder |
 | 2 + 2 | M4 × 14 + M4 hex nut | Display case to the bracket arm |
-| 2 + 2 + 2 | M5 × 10 + M5 washer + 20-series M5 T-nut (drop-in or hammer) | Supply box tabs to the frame |
+| 4 | M5 × 10 button head (ISO 7380), no washer | Supply box into the 2020 straight connector, from inside (heads under the supply) |
 | 4 | M5 × 10 (supplied with the connector) | Display bracket into the 2020 straight connector |
 | 2 + 1 | M16 × 1.5 and M12 × 1.5 cable glands with locknuts | Supply box cable entries |
 
